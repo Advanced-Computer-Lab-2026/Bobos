@@ -54,7 +54,7 @@ function PollEditor({ offerings, save, busy }) {
   </form>;
 }
 
-function PollCard({ poll, coordinator, save, busy }) {
+function PollCard({ poll, coordinator, save, busy, voteError }) {
   const [selection, setSelection] = useState("");
   const [showCancel, setShowCancel] = useState(false);
   const total = poll.options.reduce((sum, option) => sum + (option.votes ?? 0), 0);
@@ -80,10 +80,15 @@ function PollCard({ poll, coordinator, save, busy }) {
     {poll.resultDate && <p className="exam-vote-result">Selected date <strong>{formatDate(poll.resultDate)}</strong></p>}
     {poll.cancellationReason && <p>Cancellation reason: {poll.cancellationReason}</p>}
     {poll.status === "open" && <p>Vote through {formatDate(poll.closesOn)} (Cairo time).</p>}
-    {poll.ownVote && <p>Your vote: <strong>{formatDate(poll.ownVote)}</strong></p>}
+    <div role="status">
+      {poll.ownVote && <p className="feedback exam-vote-saved">
+        <strong>Vote saved.</strong> Your vote: <strong>{formatDate(poll.ownVote)}</strong>
+      </p>}
+    </div>
     {showPublish && poll.options.filter(option => option.votes === highest).length > 1 &&
       <p>The vote is tied. Choose one of the dates with the most votes.</p>}
     {coordinator && poll.status === "closed" && !total && <p>No votes were cast. Cancel this poll to open voting again.</p>}
+    {voteError && <p className="feedback exam-vote-error" role="alert">{voteError}</p>}
     <form onSubmit={submit}>
       <fieldset className="exam-vote-options">
         <legend>{showVote ? "Choose one date" : showPublish ? "Choose the winning date" : "Proposed dates"}</legend>
@@ -118,6 +123,7 @@ export default function ExamVotingPage({ token, coordinator }) {
   const [editor, setEditor] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [voteFailure, setVoteFailure] = useState(null);
   const [feedback, setFeedback] = useState("");
   const [attempt, setAttempt] = useState(0);
 
@@ -131,12 +137,22 @@ export default function ExamVotingPage({ token, coordinator }) {
     return () => controller.abort();
   }, [token, attempt]);
 
-  async function save(path, method, body, message) {
+  async function save(path, method, body, message, votedPollId) {
     setBusy(true);
     setError("");
     setFeedback("");
+    setVoteFailure(null);
     try {
-      await api(path, { token, method, body });
+      const result = await api(path, { token, method, body });
+      if (votedPollId) {
+        setData(current => ({
+          ...current,
+          polls: current.polls.map(poll => poll.id === votedPollId
+            ? { ...poll, ownVote: result.ownVote }
+            : poll),
+        }));
+        return;
+      }
       if (path === endpoint) {
         setEditor(false);
         setKind("all");
@@ -144,7 +160,9 @@ export default function ExamVotingPage({ token, coordinator }) {
       setFeedback(message);
       setData(await api(endpoint, { token }));
     } catch (error) {
-      setError(explainApiError(error));
+      const detail = explainApiError(error);
+      if (votedPollId) setVoteFailure({ id: votedPollId, message: `Vote not saved. ${detail}` });
+      else setError(detail);
       if (error.status === 409) setAttempt(value => value + 1);
     } finally {
       setBusy(false);
@@ -173,8 +191,9 @@ export default function ExamVotingPage({ token, coordinator }) {
         </select>
       </label>
       {polls.length ? polls.map(poll => <PollCard key={poll.id} poll={poll} coordinator={coordinator} busy={busy}
+        voteError={voteFailure?.id === poll.id ? voteFailure.message : ""}
         save={(id, action, body) => save(`${endpoint}/${id}/${action}`, action === "vote" ? "PUT" : "POST", body,
-          action === "vote" ? "Vote recorded." : body.reason ? "Poll cancelled." : "Exam date published.")} />)
+          body.reason ? "Poll cancelled." : "Exam date published.", action === "vote" ? id : undefined)} />)
         : <p className="panel">No polls to show for this exam type.</p>}
     </> : !error && <p role="status">Loading exam polls…</p>}
   </section>;
