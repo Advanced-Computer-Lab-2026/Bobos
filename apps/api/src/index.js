@@ -4,6 +4,7 @@ import { StudentTermStanding } from "./models/academics.js";
 import { UniversityInstallment } from "./models/finance.js";
 import { Notification } from "./models/communications.js";
 import { WholeScheduleSwapRequest } from "./models/requests.js";
+import { ExamDateBallot, ExamDatePoll } from "./models/exam-voting.js";
 import { probationWarningsEnabled, startProbationWarnings } from "./services/probation-warnings.js";
 import { startCalendarWorker } from "./services/calendar-worker.js";
 import { linkOutstandingDeferredCharges } from "./services/university-installments.js";
@@ -21,7 +22,10 @@ try {
 }
 
 try {
-  await Promise.all([WholeScheduleSwapRequest.init(), Notification.init(), StudentTermStanding.init(), UniversityInstallment.init()]);
+  await Promise.all([
+    WholeScheduleSwapRequest.init(), Notification.init(), StudentTermStanding.init(), UniversityInstallment.init(),
+    ExamDatePoll.init(), ExamDateBallot.init(),
+  ]);
   await linkOutstandingDeferredCharges();
 } catch (error) {
   console.error("Could not initialize application storage:", error.message);
