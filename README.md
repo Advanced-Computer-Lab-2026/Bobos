@@ -206,6 +206,10 @@ Install **Git, Node.js 22.12 or later with npm, MongoDB Community 8.x, and Mongo
 
    Open [Portal](http://localhost:5173/) and confirm [API health](http://localhost:3000/api/health) reports `"database":"connected"`. Sign in with the university email and password for the role you need.
 
+### Smart switch evaluation
+
+Run `npm run demo:smart-swaps` for an isolated Portal with eleven student accounts and two pre-queued three-student chains. See [Smart schedule switching](docs/smart-schedule-switching.md) for credentials and expected group changes.
+
 ### Deployment configuration
 
 | Integration | Configuration |

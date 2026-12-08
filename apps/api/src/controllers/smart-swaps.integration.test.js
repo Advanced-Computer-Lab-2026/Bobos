@@ -118,6 +118,21 @@ test("students can switch again in a later round", async () => {
   assert.equal(await WholeScheduleSwapRequest.countDocuments({ student: fixture.participants[0].student._id, status: "completed" }), 2);
 });
 
+test("first-time students get priority over earlier repeat requests for the same exchange", async () => {
+  await reset({ groupCount: 2, studentsPerGroup: 2 });
+  await queued(0, [2], { status: "completed", completedFromGroup: "2", completedAt: new Date() });
+  const repeat = await queued(0, [2], { createdAt: new Date(Date.now() - 60000) });
+  const first = await queued(1, [2]);
+  await queued(2, [1]);
+  assert.equal(await reconcileSmartSwaps(fixture.term._id), 2);
+  assert.equal((await WholeScheduleSwapRequest.findById(first._id)).status, "completed");
+  assert.equal((await WholeScheduleSwapRequest.findById(repeat._id)).status, "open");
+  await assertGroups({ 0: 1, 1: 2, 2: 1 });
+  await queued(3, [1]);
+  assert.equal(await reconcileSmartSwaps(fixture.term._id), 2);
+  await assertGroups({ 0: 2, 3: 1 });
+});
+
 test("manual requests never authorize automatic chain matching", async () => {
   await submit(0, [2], false); await submit(1, [1]);
   assert.equal(await reconcileSmartSwaps(fixture.term._id), 0);

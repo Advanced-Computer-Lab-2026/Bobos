@@ -36,6 +36,14 @@ export async function matchSmartSwaps(termId, resolveSchedules, existingSession)
       term: termId, status: "open", smartSwitch: true, expiresAt: { $gt: new Date() },
     }).sort({ createdAt: 1, _id: 1 }).session(session).lean();
     if (requests.length < 2) return 0;
+    const queuedStudentIds = requests.map(request => request.student);
+    const previousSwaps = await WholeScheduleSwapRequest.find({
+      term: termId, status: "completed",
+      $or: [{ student: { $in: queuedStudentIds } }, { completedWith: { $in: queuedStudentIds } }],
+    }).select("student completedWith").session(session).lean();
+    const repeatStudents = new Set(previousSwaps.flatMap(request => [request.student, request.completedWith]).filter(Boolean).map(id));
+    // Stable sort keeps creation order within each priority tier.
+    requests.sort((left, right) => Number(repeatStudents.has(id(left.student))) - Number(repeatStudents.has(id(right.student))));
     const schedules = await StudentSchedule.find({
       _id: { $in: requests.map(r => r.currentSchedule) }, term: termId,
       scheduleType: "normal", status: "processed", seatsReserved: true,

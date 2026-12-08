@@ -115,6 +115,7 @@
 .swap-register:has(.swap-register-footer) .swap-option:last-child { border-end-start-radius: 0; border-end-end-radius: 0; }
 .student-swap-page .swap-option.is-selected { background: color-mix(in srgb, var(--swap-sage) 17%, var(--paper)); }
 .student-swap-page .swap-option-heading {
+  display: flex;
   grid-area: identity;
   align-items: center;
   min-width: 0;
@@ -122,8 +123,16 @@
   padding-block: 11px;
   gap: 12px;
 }
-.student-swap-page .swap-option-heading:has(input:disabled) { cursor: default; }
-.student-swap-page .swap-option-heading input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ink); }
+.swap-group-calendar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--swap-sage) 18%, var(--paper));
+}
 .swap-option-heading strong, .swap-open-identity h3 {
   display: block;
   margin: 0;
