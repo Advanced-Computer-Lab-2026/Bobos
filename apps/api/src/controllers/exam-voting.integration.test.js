@@ -156,7 +156,7 @@ test("parallel votes count once per student and a tied winner can be published o
   assert.equal(listed.status, "published");
   assert.ok(dates.slice(0, 2).includes(listed.resultDate));
   assert.equal(listed.ownVote, dates[0]);
-  assert.deepEqual(listed.options.map(option => option.votes), [1, 1, 0]);
+  assert.ok(listed.options.every(option => !Object.hasOwn(option, "votes")));
   assert.equal((await request(staff, resolvePath, "POST", { reason: "Testing rescheduling" })).status, 200);
   await openPoll("final");
 });

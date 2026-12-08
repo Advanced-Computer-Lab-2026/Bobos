@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { api, explainApiError } from "../api.js";
+import OfferingCourseIcon from "./OfferingCourseIcon.jsx";
 
 const endpoint = "/api/exam-voting";
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const formatDate = (date) => dateFormat.format(new Date(date));
+const weekdayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
 const statusNames = { open: "Voting open", closed: "Awaiting result", published: "Result published", cancelled: "Cancelled" };
 
 function PollEditor({ offerings, save, busy }) {
@@ -55,6 +57,7 @@ function PollEditor({ offerings, save, busy }) {
 }
 
 function PollCard({ poll, coordinator, save, busy }) {
+  const optionId = useId();
   const [selection, setSelection] = useState("");
   const [showCancel, setShowCancel] = useState(false);
   const total = poll.options.reduce((sum, option) => sum + (option.votes ?? 0), 0);
@@ -62,6 +65,9 @@ function PollCard({ poll, coordinator, save, busy }) {
   const showVote = !coordinator && poll.status === "open" && !poll.ownVote;
   const showPublish = coordinator && poll.status === "closed" && total > 0;
   const selectable = showVote || showPublish;
+  const showTotals = poll.options.some(option => option.votes !== undefined);
+  const confirmedForStudent = Boolean(poll.resultDate && !coordinator);
+  const DatesPanel = confirmedForStudent ? "details" : "div";
   const canCancel = coordinator && ["open", "closed"].includes(poll.status);
 
   function submit(event) {
@@ -71,35 +77,81 @@ function PollCard({ poll, coordinator, save, busy }) {
 
   return <article className="panel exam-vote-card">
     <div className="panel-heading">
-      <div>
-        <h2>{poll.courseName}</h2>
-        <p>{poll.courseCode} · {poll.termCode} · {poll.kind === "midterm" ? "Midterm" : "Final"}</p>
+      <div className="exam-vote-course-title">
+        <OfferingCourseIcon code={poll.courseCode} />
+        <div>
+          <h2>{poll.courseName}</h2>
+          <p>{poll.courseCode} · {poll.termCode} · {poll.kind === "midterm" ? "Midterm" : "Final"}</p>
+        </div>
       </div>
-      <strong className="exam-vote-status">{statusNames[poll.status]}</strong>
+      <strong className="exam-vote-status" data-status={poll.status}>{statusNames[poll.status]}</strong>
     </div>
-    {poll.resultDate && <p className="exam-vote-result">Selected date <strong>{formatDate(poll.resultDate)}</strong></p>}
+    {poll.resultDate && <div className="exam-vote-result">
+      <span className="exam-vote-result-icon" aria-hidden="true">
+        <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3.5" y="5" width="17" height="16" rx="3" />
+          <path d="M7.5 3.5v4m9-4v4M4 10h16m-11 5 2 2 4-4" />
+        </svg>
+      </span>
+      <div><span className="exam-vote-result-label">Confirmed exam date</span>
+        <time dateTime={poll.resultDate}>{formatDate(poll.resultDate)}</time>
+        <span className="exam-vote-result-day">{weekdayFormat.format(new Date(poll.resultDate))}</span>
+      </div>
+    </div>}
     {poll.cancellationReason && <p>Cancellation reason: {poll.cancellationReason}</p>}
-    {poll.status === "open" && <p>Vote through {formatDate(poll.closesOn)} (Cairo time).</p>}
-    {poll.ownVote && <p>Your vote: <strong>{formatDate(poll.ownVote)}</strong></p>}
+    {poll.status === "open" && <dl className="exam-vote-summary">
+      {poll.status === "open" && <div className="exam-vote-deadline"><dt>Last day to vote · Cairo time</dt><dd><time dateTime={poll.closesOn}>{formatDate(poll.closesOn)}</time></dd></div>}
+    </dl>}
+    {poll.ownVote && <div className="exam-vote-receipt" role="status">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10" cy="10" r="7.5" /><path d="m6.75 10 2.1 2.1 4.4-4.4" />
+      </svg>
+      <strong>Vote recorded</strong>
+    </div>}
     {showPublish && poll.options.filter(option => option.votes === highest).length > 1 &&
       <p>The vote is tied. Choose one of the dates with the most votes.</p>}
     {coordinator && poll.status === "closed" && !total && <p>No votes were cast. Cancel this poll to open voting again.</p>}
-    <form onSubmit={submit}>
+    <DatesPanel className={confirmedForStudent ? "exam-vote-date-history" : undefined}>
+      {confirmedForStudent && <summary>View all proposed dates</summary>}
+      <form onSubmit={submit}>
       <fieldset className="exam-vote-options">
         <legend>{showVote ? "Choose one date" : showPublish ? "Choose the winning date" : "Proposed dates"}</legend>
-        {poll.options.map(option => <label className="exam-vote-option" key={option.date}>
-          {selectable && <input type="radio" name="exam-date" value={option.date}
-            checked={selection === option.date} onChange={() => setSelection(option.date)}
-            disabled={busy || (showPublish && option.votes !== highest)} required />}
-          <span>{formatDate(option.date)}</span>
-          {option.votes !== undefined && <span>{option.votes} {option.votes === 1 ? "vote" : "votes"}</span>}
-        </label>)}
+        <div className="exam-vote-table-wrap">
+          <table className="exam-vote-table" aria-label={`Proposed dates for ${poll.courseCode}`}>
+            <thead><tr>
+              {selectable && <th scope="col" className="exam-vote-pick">Pick</th>}
+              <th scope="col">Exam date</th>
+              {showTotals && <th scope="col" className="exam-vote-tally">Votes</th>}
+            </tr></thead>
+            <tbody>{poll.options.map((option, index) => {
+              const date = formatDate(option.date);
+              const inputId = `${optionId}-${index}`;
+              const selected = selection === option.date || poll.ownVote === option.date;
+              return <tr key={option.date} data-highlight={selected || poll.resultDate === option.date || undefined}>
+                {selectable && <td className="exam-vote-pick"><input id={inputId} type="radio" name="exam-date" value={option.date}
+                  aria-label={date} checked={selection === option.date} onChange={() => setSelection(option.date)}
+                  disabled={busy || (showPublish && option.votes !== highest)} required /></td>}
+                <th scope="row">
+                  {selectable ? <label htmlFor={inputId}><time dateTime={option.date}>{date}</time></label>
+                    : <time dateTime={option.date}>{date}</time>}
+                  <small>{weekdayFormat.format(new Date(option.date))}</small>
+                  {poll.resultDate === option.date && <span className="exam-vote-confirmed">Confirmed</span>}
+                </th>
+                {showTotals && <td className="exam-vote-tally">
+                  <span>{option.votes} {option.votes === 1 ? "vote" : "votes"}</span>
+                  {total > 0 && <progress aria-hidden="true" value={option.votes} max={total} />}
+                </td>}
+              </tr>;
+            })}</tbody>
+          </table>
+        </div>
       </fieldset>
-      {showVote && <p>You can vote once. Your choice is final once submitted.</p>}
+      {showVote && <p className="exam-vote-help">You can vote once. You can’t change your vote after submitting.</p>}
       {selectable && <button className="primary-button" disabled={busy || !selection}>
         {showVote ? "Submit vote" : "Publish result"}
       </button>}
-    </form>
+      </form>
+    </DatesPanel>
     {canCancel && <button type="button" className="outline-button" disabled={busy} aria-expanded={showCancel}
       onClick={() => setShowCancel(value => !value)}>{showCancel ? "Keep poll" : "Cancel poll…"}</button>}
     {canCancel && showCancel && <form className="exam-vote-form" onSubmit={event => {
@@ -141,8 +193,8 @@ export default function ExamVotingPage({ token, coordinator }) {
         setEditor(false);
         setKind("all");
       }
-      setFeedback(message);
       setData(await api(endpoint, { token }));
+      if (message) setFeedback(message);
     } catch (error) {
       setError(explainApiError(error));
       if (error.status === 409) setAttempt(value => value + 1);
@@ -158,7 +210,7 @@ export default function ExamVotingPage({ token, coordinator }) {
       <div><h1>Exam date voting</h1>
         <p>{coordinator ? "Open voting and publish dates for midterms and finals." : "Vote on exam dates for your registered courses."}</p>
       </div>
-      {coordinator && data && <button type="button" className="outline-button" disabled={busy}
+      {coordinator && data && <button type="button" className={editor ? "outline-button" : "primary-button"} disabled={busy}
         onClick={() => { setError(""); setEditor(value => !value); }}>{editor ? "Close editor" : "Create poll"}</button>}
     </header>
     {error && <p className="feedback error" role="alert">{error} <button className="outline-button"
@@ -174,7 +226,7 @@ export default function ExamVotingPage({ token, coordinator }) {
       </label>
       {polls.length ? polls.map(poll => <PollCard key={poll.id} poll={poll} coordinator={coordinator} busy={busy}
         save={(id, action, body) => save(`${endpoint}/${id}/${action}`, action === "vote" ? "PUT" : "POST", body,
-          action === "vote" ? "Vote recorded." : body.reason ? "Poll cancelled." : "Exam date published.")} />)
+          action === "vote" ? "" : body.reason ? "Poll cancelled." : "Exam date published.")} />)
         : <p className="panel">No polls to show for this exam type.</p>}
     </> : !error && <p role="status">Loading exam polls…</p>}
   </section>;

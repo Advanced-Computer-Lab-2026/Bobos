@@ -129,11 +129,14 @@ test("Exam date voting lets a coordinator open and publish a poll and a student 
     await signIn(page, email, password);
     await page.getByRole("link", { name: "Exam date voting" }).click();
     await expect(page.getByRole("heading", { name: "Exam date voting" })).toBeVisible();
+    const proposedDates = page.getByRole("table", { name: "Proposed dates for VOTE101" });
+    await expect(proposedDates.getByRole("row")).toHaveCount(3);
+    await expect(proposedDates.getByRole("columnheader", { name: "Votes" })).toHaveCount(0);
     await page.getByRole("radio").first().check();
     await page.getByRole("button", { name: "Submit vote" }).click();
-    await expect(page.getByText("Your vote:", { exact: false })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Vote recorded" })).toBeVisible();
     await page.reload();
-    await expect(page.getByText("Your vote:", { exact: false })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Vote recorded" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Submit vote" })).toHaveCount(0);
     await page.getByLabel("Exam type").selectOption("midterm");
     await expect(page.getByText("No polls to show for this exam type.")).toBeVisible();
@@ -145,7 +148,21 @@ test("Exam date voting lets a coordinator open and publish a poll and a student 
     await expect(staff.getByText("Exam date published.")).toBeVisible();
     await page.reload();
     await expect(page.getByText("Result published", { exact: true })).toBeVisible();
-    await expect(page.getByText("1 vote", { exact: true })).toBeVisible();
+    await expect(page.getByText("Confirmed exam date", { exact: true })).toBeVisible();
+    await expect(proposedDates).toBeHidden();
+    await page.getByText("View all proposed dates", { exact: true }).click();
+    await expect(proposedDates.getByRole("columnheader", { name: "Votes" })).toHaveCount(0);
+    await expect(proposedDates.getByText("Confirmed", { exact: true })).toBeVisible();
+    await expect(staff.getByRole("table", { name: "Proposed dates for VOTE101" }).getByText("1 vote", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const tableFits = await proposedDates.evaluate(table => {
+      const first = getComputedStyle(table.querySelector("thead th"));
+      const last = getComputedStyle(table.querySelector("thead th:last-child"));
+      return Number.parseFloat(first.paddingInlineStart) >= 8 &&
+        Number.parseFloat(last.paddingInlineEnd) >= 8 &&
+        table.getBoundingClientRect().width <= table.parentElement.clientWidth + 1;
+    });
+    expect(tableFits).toBe(true);
   } finally {
     await staff.close();
     const polls = await ExamDatePoll.find({ offering: offering._id }).select("_id").lean();

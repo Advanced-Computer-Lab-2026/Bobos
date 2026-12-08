@@ -49,7 +49,7 @@ The shared Calendar opens from date fields, including inside embedded services. 
 
 The empty Notifications page and Home notification panels use the same coffee cup, desk bell and letter scene for every role. Home shows “You’re all caught up” when no unread messages remain, while keeping loading and error messages distinct. The steam rises briefly when the illustration appears and stays still with reduced motion.
 
-Exam date voting sits in Classes for students and Scheduling for coordinators. Use the shared date picker for poll creation and label the closing day in Cairo time. Keep each course, exam type, voting status and result together. Students see their own saved choice and see the tally once the result is published. Coordinators can resolve a tie by choosing one of the highest-voted dates.
+Exam date voting sits in Classes for students and Scheduling for coordinators. Use the shared date picker for poll creation and label the closing day in Cairo time. Keep each course, exam type, voting status and result together. Show proposed dates and weekdays in a table with selectable radios when voting or resolving a poll. Add a vote counts column when the viewer can see totals, and highlight the confirmed date. Students see their own saved choice and the confirmed date. Per-date vote counts are restricted to coordinators. Coordinators can resolve a tie by choosing one of the highest-voted dates.
 
 ## Surface, type and composition
 

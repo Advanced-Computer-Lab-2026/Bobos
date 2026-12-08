@@ -30,7 +30,7 @@ function handle(error, res, next) {
 
 function publicPoll(poll, coordinator, ownVote, today) {
   const status = poll.state === "open" && poll.closesOn < today ? "closed" : poll.state;
-  const canSeeTotals = coordinator || status === "published";
+  const canSeeTotals = coordinator;
   return {
     id: poll._id,
     offering: poll.offering,
