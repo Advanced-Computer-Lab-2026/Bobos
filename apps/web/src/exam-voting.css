@@ -1,0 +1,122 @@
+.exam-voting,
+.exam-vote-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.exam-vote-header,
+.exam-vote-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.exam-vote-header h1,
+.exam-vote-header p,
+.exam-vote-card .panel-heading p {
+  margin: 0;
+}
+
+.exam-vote-header p,
+.exam-vote-card .panel-heading p {
+  margin-top: .35rem;
+  color: var(--muted);
+}
+
+.exam-vote-form > button,
+.exam-vote-filter {
+  justify-self: start;
+}
+
+.exam-vote-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .75rem;
+}
+
+.exam-vote-options {
+  min-width: 0;
+  margin: 0;
+  padding: .65rem 0;
+  border: 0;
+}
+
+.exam-vote-options legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.exam-vote-actions {
+  justify-content: flex-start;
+  margin-top: .75rem;
+}
+
+.exam-vote-option {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.75rem;
+  padding: .4rem .65rem;
+  border-top: 1px solid var(--line);
+}
+
+.exam-vote-option span:nth-last-child(2) + span {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+
+.exam-vote-status {
+  border: 1px solid var(--line);
+  padding: .35rem .6rem;
+  border-radius: 6px;
+}
+
+.exam-vote-card > button,
+.exam-vote-card > .exam-vote-form {
+  margin-top: .75rem;
+}
+
+.exam-vote-result strong {
+  display: block;
+  font-size: 1.2rem;
+}
+
+@media (max-width: 480px) {
+  .exam-vote-card .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.exam-vote-saved {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  max-width: 100%;
+  margin: .75rem 0;
+  padding: .8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--success-ink) 30%, var(--line));
+  border-radius: 8px;
+  color: var(--success-ink);
+  background: color-mix(in srgb, var(--success-ink) 10%, var(--paper));
+}
+
+.exam-vote-saved svg {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.exam-vote-error {
+  color: var(--danger-ink);
+  background: var(--danger-bg);
+}
