@@ -89,3 +89,13 @@
     flex-direction: column;
   }
 }
+
+.exam-vote-saved {
+  color: var(--success-ink);
+  background: color-mix(in srgb, var(--success-ink) 9%, var(--paper));
+}
+
+.exam-vote-error {
+  color: var(--danger-ink);
+  background: var(--danger-bg);
+}
