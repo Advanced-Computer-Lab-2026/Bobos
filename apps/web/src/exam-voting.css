@@ -91,8 +91,28 @@
 }
 
 .exam-vote-saved {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: 100%;
+  margin: .75rem 0;
+  padding: .8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--success-ink) 30%, var(--line));
+  border-radius: 8px;
   color: var(--success-ink);
-  background: color-mix(in srgb, var(--success-ink) 9%, var(--paper));
+  background: color-mix(in srgb, var(--success-ink) 10%, var(--paper));
+}
+
+.exam-vote-saved svg {
+  flex: 0 0 1.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
 }
 
 .exam-vote-error {

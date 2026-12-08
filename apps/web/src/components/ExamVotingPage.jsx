@@ -82,7 +82,10 @@ function PollCard({ poll, coordinator, save, busy, voteError }) {
     {poll.status === "open" && <p>Vote through {formatDate(poll.closesOn)} (Cairo time).</p>}
     <div role="status">
       {poll.ownVote && <p className="feedback exam-vote-saved">
-        <strong>Vote saved.</strong> Your vote: <strong>{formatDate(poll.ownVote)}</strong>
+        <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false">
+          <path d="m5 12 4 4L19 6" />
+        </svg>
+        <span><strong>Vote saved.</strong> Your vote: <strong>{formatDate(poll.ownVote)}</strong></span>
       </p>}
     </div>
     {showPublish && poll.options.filter(option => option.votes === highest).length > 1 &&
