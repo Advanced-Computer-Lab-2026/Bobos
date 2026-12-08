@@ -131,9 +131,9 @@ test("Exam date voting lets a coordinator open and publish a poll and a student 
     await expect(page.getByRole("heading", { name: "Exam date voting" })).toBeVisible();
     await page.getByRole("radio").first().check();
     await page.getByRole("button", { name: "Submit vote" }).click();
-    await expect(page.getByText("Your vote:", { exact: false })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Vote saved." })).toContainText("Your vote:");
     await page.reload();
-    await expect(page.getByText("Your vote:", { exact: false })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Vote saved." })).toContainText("Your vote:");
     await expect(page.getByRole("button", { name: "Submit vote" })).toHaveCount(0);
     await page.getByLabel("Exam type").selectOption("midterm");
     await expect(page.getByText("No polls to show for this exam type.")).toBeVisible();
