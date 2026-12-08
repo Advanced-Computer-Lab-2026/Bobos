@@ -7,6 +7,7 @@ import { WholeScheduleSwapRequest } from "./models/requests.js";
 import { ExamDateBallot, ExamDatePoll } from "./models/exam-voting.js";
 import { probationWarningsEnabled, startProbationWarnings } from "./services/probation-warnings.js";
 import { startCalendarWorker } from "./services/calendar-worker.js";
+import { startSmartSwapWorker } from "./services/smart-swap-worker.js";
 import { linkOutstandingDeferredCharges } from "./services/university-installments.js";
 import { startDeadlineReminders } from "./services/deadline-reminders.js";
 import { startExtraHoursCheckoutReconciliation } from "./controllers/extra-hours.controller.js";
@@ -36,6 +37,7 @@ app.listen(port, () => {
   console.log(`API listening at http://localhost:${port}`);
   if (probationWarningsEnabled()) startProbationWarnings();
   startCalendarWorker();
+  startSmartSwapWorker();
   startDeadlineReminders();
   startExtraHoursCheckoutReconciliation();
 });

@@ -7,6 +7,7 @@ import { ExtraHoursRequest, MandatoryCourseRemovalRequest, SlotChangeRequest, Wh
 import { ScheduleActivity } from "../models/communications.js";
 import { loadStudentWorkflows } from "../services/student-workflow-status.js";
 import { notifyStudents } from "../services/student-notifications.js";
+import { matchSmartSwaps } from "../services/smart-swaps.js";
 import { calculateDraftCreditPolicy } from "../utils/credit-allowance.js";
 import { majorMatches, offeringEligibleForStudent } from "../utils/major.js";
 import { buildWeeklyCalendar } from "../../../../server/src/utils/weeklyCalendar.js";
@@ -1806,6 +1807,9 @@ async function notifyOpenSwapStudents(request, requester, term, session) {
 
 export async function createSwapRequest(req, res, next) {
   try {
+    if (req.body?.smartSwitch !== undefined && typeof req.body.smartSwitch !== "boolean") {
+      throw swapFailure(400, "Smart switch must be true or false.");
+    }
     const { student, term, schedule, resolved } = await ownNormalSwapContext(req);
     assertSwapDeadline(term);
     const desiredGroups = req.body?.desiredGroups;
@@ -1837,12 +1841,18 @@ export async function createSwapRequest(req, res, next) {
         currentGroup: schedule.template?.studyGroup || student.studyGroup,
         desiredGroups: selected,
         courseCodesSnapshot: currentCourseCodes,
+        smartSwitch: req.body.smartSwitch === true,
         expiresAt: term.wholeScheduleSwapDeadline,
       }], { session });
-      await notifyOpenSwapStudents(opened, student, term, session);
-      return opened;
+      if (opened.smartSwitch) await matchSmartSwaps(term._id, resolveStoredSchedules, session);
+      else await notifyOpenSwapStudents(opened, student, term, session);
+      return WholeScheduleSwapRequest.findById(opened._id).session(session).lean();
     });
-    res.status(201).json({ request: { _id: request._id, status: request.status, currentGroup: request.currentGroup, desiredGroups: request.desiredGroups }, message: "Swap request submitted. A student in one of your selected groups can complete the exchange." });
+    res.status(201).json({ request: { _id: request._id, status: request.status, currentGroup: request.currentGroup, desiredGroups: request.desiredGroups,
+      smartSwitch: request.smartSwitch, chainLength: request.chainLength, toGroup: request.completedFromGroup },
+      message: request.status === "completed" ? "Smart switch completed." : request.smartSwitch
+        ? "Smart switch queued. Matching continues automatically until a selected group is available or the deadline passes."
+        : "Swap request submitted. A student in one of your selected groups can complete the exchange." });
   } catch (error) {
     if (error.code === 11000) return res.status(409).json({ message: "You already have an open swap request." });
     return sendSwapFailure(error, res, next);
@@ -1870,6 +1880,8 @@ export async function getMySwapRequests(req, res, next) {
         term: request.term ? { _id: request.term._id, code: request.term.code } : null,
         currentGroup: request.currentGroup,
         desiredGroups: request.desiredGroups,
+        smartSwitch: request.smartSwitch === true,
+        chainLength: request.chainLength,
         role: isRequester ? "requester" : "accepter",
         fromGroup: isRequester ? request.currentGroup : accepterGroup,
         toGroup: completed ? (isRequester ? accepterGroup : request.currentGroup) : null,
@@ -1880,6 +1892,10 @@ export async function getMySwapRequests(req, res, next) {
       };
     }) });
   } catch (error) { return sendSwapFailure(error, res, next); }
+}
+
+export async function reconcileSmartSwaps(termId) {
+  return matchSmartSwaps(termId, resolveStoredSchedules);
 }
 
 export async function getOpenSwapRequests(req, res, next) {
