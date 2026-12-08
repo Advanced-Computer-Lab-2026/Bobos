@@ -10,6 +10,7 @@ import { GroupAssignmentsPage, StaffSchedulesPage, SwapManagement } from "./comp
 import { PendingWorkPage, ScheduleActivityPage } from "./components/B1Pages.jsx";
 import MandatoryRemovalDashboard from "./components/MandatoryRemovalDashboard.jsx";
 import ExtraHoursPage from "./components/ExtraHoursPage.jsx";
+import ExamVotingPage from "./components/ExamVotingPage.jsx";
 import GraduationReview, { StudentGraduation } from "./components/GraduationReview.jsx";
 
 const notify = (tone, text) => document.querySelector("portal-action-feedback")?.show(tone, text);
@@ -20,6 +21,7 @@ const navGroups = (role) => {
   return [
     { title: "Home", items: [{ id: "overview", label: "Overview" }, { id: "notifications", label: "Notifications" }, ...(role === "coordinator" ? [{ id: "pending-work", label: "Pending work" }] : [])] },
     ...(student ? [{ title: "Student services", items: [
+      { id: "exam-voting", label: "Exam date voting" },
       ...(role === "advisingStudent" ? [{ id: "records", label: "Academic records" }] : []),
       ...(role === "advisingStudent" ? [{ id: "my-graduation", label: "My graduation" }] : []),
       ...(role === "advisingStudent" ? [{ id: "extra-hours", label: "Extra-hours requests" }] : []),
@@ -28,6 +30,7 @@ const navGroups = (role) => {
       ...(role === "advisingStudent" ? [{ id: "preferences", label: "Schedule preferences" }] : []),
     ] }] : []),
     ...(staff ? [{ title: "Student services", items: [
+      ...(role === "coordinator" ? [{ id: "exam-voting", label: "Exam date voting" }] : []),
       ...(["coordinator", "administrator"].includes(role) ? [
         { id: "directory", label: "Student directory" },
         { id: "financial-records", label: "Financial records" },
@@ -171,6 +174,7 @@ export default function App({ service }) {
       {activeScreen === "student-schedules" && <StaffSchedulesPage token={token} role={profile.role} notify={report} initialStudent={screenContext?.draftStudent} initialTermId={screenContext?.termId} />}
       {activeScreen === "slot-changes" && <SlotChangesPage token={token} role={profile.role} onOpenSchedule={() => openScreen("my-schedule")} />}
       {activeScreen === "schedule-swap" && <SwapManagement token={token} />}
+      {activeScreen === "exam-voting" && <ExamVotingPage token={token} coordinator={profile.role === "coordinator"} />}
       {["courses", "terms", "offerings", "templates"].includes(activeScreen) && <AcademicWorkspace token={token} role={profile.role} section={activeScreen} onNavigate={openScreen} notify={report} />}
 
     </div>
