@@ -292,6 +292,19 @@
 .swap-exchange-note { color: var(--muted); font-size: 13px; }
 .swap-action-progress { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .swap-button-spinner { display: inline-block; width: 14px; height: 14px; flex: none; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; }
+.swap-queue-status { display: grid; justify-items: start; gap: 8px; min-width: 0; }
+.swap-waiting-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 12px;
+  border: 1px solid color-mix(in srgb, var(--swap-sage) 42%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--swap-sage) 22%, var(--paper));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
 @media (prefers-reduced-motion: no-preference) { .swap-button-spinner { animation: swap-working .75s linear infinite; } }
 @keyframes swap-working { to { transform: rotate(360deg); } }
 
@@ -316,3 +329,59 @@
 }
 .service-surface .academic-services-embedded .student-swap-page .swap-history-table :is(th, td):first-child { padding-inline-start: 15px; }
 .service-surface .academic-services-embedded .student-swap-page .swap-history-table :is(th, td):last-child { padding-inline-end: 15px; }
+.swap-destination-form {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding: var(--swap-inset);
+  border: 1px solid color-mix(in srgb, var(--swap-sage) 38%, var(--line));
+  border-radius: var(--swap-radius);
+  background: linear-gradient(125deg, color-mix(in srgb, var(--swap-sage) 14%, var(--paper)), var(--paper) 72%);
+}
+.swap-destination-field { display: grid; gap: 6px; width: min(100%, 26rem); }
+.student-swap-page .swap-destination-field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--swap-sage) 60%, var(--line));
+  border-radius: 8px;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font: 500 16px Styrene, system-ui, sans-serif;
+}
+.student-swap-page .swap-destination-field select:focus-visible { outline: 2px solid var(--swap-sage); outline-offset: 3px; }
+.swap-smart-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--swap-sage) 12%, var(--paper));
+}
+.swap-smart-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  color: #172824;
+  background: var(--swap-sage);
+}
+.student-swap-page .swap-timetable-icon {
+  width: 44px;
+  justify-content: center;
+  justify-self: end;
+}
+.swap-timetable-icon:focus-visible { outline: 2px solid var(--swap-sage); outline-offset: -2px; border-radius: 8px; }
+.student-swap-page .swap-destination-form .primary-button:not(:disabled) {
+  background: var(--swap-sage);
+  border-color: var(--swap-sage);
+  color: #172824;
+}
+.swap-destination-field label, .swap-smart-choice label { font-weight: 600; }
+.swap-smart-choice label { display: flex; align-items: center; gap: 10px; }
+.swap-destination-field p, .swap-smart-choice p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+.swap-smart-choice p { margin-top: 6px; }
+.swap-destination-field select[aria-invalid="true"] + p { color: var(--swap-deadline-ink); }
