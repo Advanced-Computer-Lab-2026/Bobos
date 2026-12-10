@@ -3,7 +3,7 @@ globalThis.BobosPortalRoutes = (() => {
   const servicePages = new Set([
     'advising', 'directory', 'exam-voting', 'financial-records', 'group-assignments',
     'mandatory-removals', 'offerings', 'pending-work', 'preferences',
-    'schedule-activity', 'schedule-swap', 'slot-changes', 'student-schedules',
+    'schedule-activity', 'schedule-swap', 'slot-changes', 'space-booking', 'student-schedules',
   ]);
   const directPages = new Set([
     ...servicePages, 'overview', 'my-schedule', 'my-courses', 'calendar-sync',

@@ -18,7 +18,7 @@ const pages = {
   offerings:'Course offerings', 'copy-offerings':'Copy offerings', templates:'Schedule templates',
   'group-assignments':'Group assignments',
   'my-schedule':'My schedule', 'my-courses':'Registered courses',
-  'exam-voting':'Exam date voting',
+  'exam-voting':'Exam date voting', 'space-booking':'Space booking',
   'schedule-swap':'Eligible swap groups', preferences:'Schedule preferences',
   records:'Academic records', 'my-advisor':'My advisor', 'calendar-sync':'Calendar sync',
   login:'Sign in', forgot:'Forgot password', reset:'Reset password'
@@ -414,7 +414,7 @@ function groups(role){
   if (['normalStudent','advisingStudent'].includes(role)) return [
     ['', ['overview']],
     ['Classes', ['my-schedule','my-courses','exam-voting', ...(role === 'normalStudent' ? ['schedule-swap'] : ['preferences'])]],
-    ['Support', [...(role === 'advisingStudent' ? ['my-advisor','slot-changes'] : []),'calendar-sync', ...(role === 'advisingStudent' ? ['records','extra-hours','graduation-plans'] : [])]]
+    ['Support', ['space-booking', ...(role === 'advisingStudent' ? ['my-advisor','slot-changes'] : []),'calendar-sync', ...(role === 'advisingStudent' ? ['records','extra-hours','graduation-plans'] : [])]]
   ];
   return [
     ['', ['overview']],
@@ -1263,7 +1263,7 @@ const renderers = {
 };
 for (const screen of ['advising','directory','financial-records','mandatory-removals','group-assignments',
   'preferences','slot-changes','records','pending-work','schedule-activity','student-schedules',
-  'schedule-swap','exam-voting','courses','terms','offerings','templates']) {
+  'schedule-swap','exam-voting','space-booking','courses','terms','offerings','templates']) {
   renderers[screen] = () => portalService(screen, 'academic-services');
 }
 
