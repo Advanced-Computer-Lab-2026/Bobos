@@ -16,11 +16,11 @@ globalThis.BobosPortalRoutes = (() => {
     '/dev-login': 'login', '/coordinator/assign-groups': 'group-assignments',
     '/schedule': 'my-schedule', '/schedules': 'student-schedules',
     '/courses': 'courses', '/swap': 'schedule-swap',
-    '/ada': 'ada', '/campus-map': 'campus-map', '/space-reservations': 'space-reservations',
+    '/ada': 'ada', '/campus-map': 'campus-map', '/space-reservations': 'space-reservations', '/space-booking': 'space-reservations',
   };
 
   const aliases = {
-    'advisor-assignment':'my-advisor', 'account-details':'profile', 'account-inbox':'notifications',
+    'space-booking':'space-reservations', 'advisor-assignment':'my-advisor', 'account-details':'profile', 'account-inbox':'notifications',
     'official-records':'records', 'manage-courses':'courses', 'manage-terms':'terms',
     'manage-templates':'templates', 'template-detail':'templates', 'student-detail':'directory',
   };
@@ -51,6 +51,11 @@ globalThis.BobosPortalRoutes = (() => {
     }
     if (page === 'academic-services' && !screen) {
       query.set('page', 'overview');
+      return;
+    }
+    if (!page && screen === 'space-booking') {
+      query.set('page', 'space-reservations');
+      query.delete('screen');
       return;
     }
     if (!screen || (page !== 'academic-services' && !servicePages.has(page))) return;

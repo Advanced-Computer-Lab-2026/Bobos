@@ -10,7 +10,7 @@ import { GroupAssignmentsPage, StaffSchedulesPage, SwapManagement } from "./comp
 import { PendingWorkPage, ScheduleActivityPage } from "./components/B1Pages.jsx";
 import MandatoryRemovalDashboard from "./components/MandatoryRemovalDashboard.jsx";
 import ExtraHoursPage from "./components/ExtraHoursPage.jsx";
-import SpaceReservationsPage from "./components/SpaceReservationsPage.jsx";
+import BookingPage from "./components/BookingPage.jsx";
 import GraduationReview, { StudentGraduation } from "./components/GraduationReview.jsx";
 
 const CampusMapPage = lazy(() => import("./components/CampusMapPage.jsx"));
@@ -166,7 +166,7 @@ export default function App({ service }) {
       {activeScreen === "campus-map" && <Suspense fallback={<p role="status">Loading campus map…</p>}>
         <CampusMapPage session={{ token, role: profile.role }} />
       </Suspense>}
-      {activeScreen === "space-reservations" && <SpaceReservationsPage token={token} role={profile.role} />}
+      {activeScreen === "space-reservations" && <BookingPage key={JSON.stringify(screenContext)} token={token} initialSpace={screenContext?.space} initialDate={screenContext?.date} />}
       {activeScreen === "records" && <StudentRecordsPage token={token} profile={profile} notify={report} />}
       {activeScreen === "preferences" && <PreferencesPage token={token} profile={profile} profileId={screenContext?.id || screenContext?._id || profile.studentProfileId} studentTarget={screenContext?._id ? screenContext : undefined} notify={report} onOpenDraftSchedule={(student, selectedTermId) => openScreen("student-schedules", { draftStudent: student, termId: selectedTermId })} />}
       {activeScreen === "directory" && <StudentDirectoryPage token={token} role={profile.role} notify={report} />}
