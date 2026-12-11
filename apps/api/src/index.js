@@ -3,6 +3,7 @@ import app from "./app.js";
 import { StudentTermStanding } from "./models/academics.js";
 import { UniversityInstallment } from "./models/finance.js";
 import { Notification } from "./models/communications.js";
+import { SpaceBooking, StudySpace } from "./models/spaces.js";
 import { WholeScheduleSwapRequest } from "./models/requests.js";
 import { ExamDateBallot, ExamDatePoll } from "./models/exam-voting.js";
 import { probationWarningsEnabled, startProbationWarnings } from "./services/probation-warnings.js";
@@ -25,7 +26,7 @@ try {
 try {
   await Promise.all([
     WholeScheduleSwapRequest.init(), Notification.init(), StudentTermStanding.init(), UniversityInstallment.init(),
-    ExamDatePoll.init(), ExamDateBallot.init(),
+    SpaceBooking.init(), StudySpace.init(), ExamDatePoll.init(), ExamDateBallot.init(),
   ]);
   await linkOutstandingDeferredCharges();
 } catch (error) {

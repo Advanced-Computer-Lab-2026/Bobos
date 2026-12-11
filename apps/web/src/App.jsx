@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "./api.js";
 import { PreferencesPage, StudentRecordsPage } from "./components/BasicPages.jsx";
 import StudentDirectoryPage from "./components/StudentDirectoryPage.jsx";
@@ -11,7 +11,10 @@ import { PendingWorkPage, ScheduleActivityPage } from "./components/B1Pages.jsx"
 import MandatoryRemovalDashboard from "./components/MandatoryRemovalDashboard.jsx";
 import ExtraHoursPage from "./components/ExtraHoursPage.jsx";
 import ExamVotingPage from "./components/ExamVotingPage.jsx";
+import BookingPage from "./components/BookingPage.jsx";
 import GraduationReview, { StudentGraduation } from "./components/GraduationReview.jsx";
+
+const CampusMapPage = lazy(() => import("./components/CampusMapPage.jsx"));
 
 const notify = (tone, text) => document.querySelector("portal-action-feedback")?.show(tone, text);
 
@@ -19,9 +22,14 @@ const navGroups = (role) => {
   const student = ["normalStudent", "advisingStudent"].includes(role);
   const staff = ["advisor", "coordinator", "administrator"].includes(role);
   return [
+    { title: "Campus", items: [
+      { id: "campus-map", label: "Campus map" },
+      { id: "space-reservations", label: "Space reservations" },
+    ] },
     { title: "Home", items: [{ id: "overview", label: "Overview" }, { id: "notifications", label: "Notifications" }, ...(role === "coordinator" ? [{ id: "pending-work", label: "Pending work" }] : [])] },
     ...(student ? [{ title: "Student services", items: [
       { id: "exam-voting", label: "Exam date voting" },
+      { id: "space-booking", label: "Space booking" },
       ...(role === "advisingStudent" ? [{ id: "records", label: "Academic records" }] : []),
       ...(role === "advisingStudent" ? [{ id: "my-graduation", label: "My graduation" }] : []),
       ...(role === "advisingStudent" ? [{ id: "extra-hours", label: "Extra-hours requests" }] : []),
@@ -68,6 +76,7 @@ export default function App({ service }) {
   const [embeddedProfileError, setEmbeddedProfileError] = useState("");
   const [profileAttempt, setProfileAttempt] = useState(0);
   const routeState = window.history.state;
+  const routeQuery = new URLSearchParams(window.location.search);
   const screenContext = routeState?.portalScreen === requestedScreen ? routeState.portalContext : null;
   useEffect(() => {
     if (!token) {
@@ -159,6 +168,10 @@ export default function App({ service }) {
 
   const workspaceContent = (
     <div className="page-content" id="workspace-content" tabIndex={-1}>
+      {activeScreen === "campus-map" && <Suspense fallback={<p role="status">Loading campus map…</p>}>
+        <CampusMapPage session={{ token, role: profile.role }} />
+      </Suspense>}
+      {activeScreen === "space-reservations" && <BookingPage token={token} initialSpace={routeQuery.get("space")} initialDate={routeQuery.get("date")} />}
       {activeScreen === "records" && <StudentRecordsPage token={token} profile={profile} notify={report} />}
       {activeScreen === "preferences" && <PreferencesPage token={token} profile={profile} profileId={screenContext?.id || screenContext?._id || profile.studentProfileId} studentTarget={screenContext?._id ? screenContext : undefined} notify={report} onOpenDraftSchedule={(student, selectedTermId) => openScreen("student-schedules", { draftStudent: student, termId: selectedTermId })} />}
       {activeScreen === "directory" && <StudentDirectoryPage token={token} role={profile.role} notify={report} />}
@@ -175,6 +188,7 @@ export default function App({ service }) {
       {activeScreen === "slot-changes" && <SlotChangesPage token={token} role={profile.role} onOpenSchedule={() => openScreen("my-schedule")} />}
       {activeScreen === "schedule-swap" && <SwapManagement token={token} />}
       {activeScreen === "exam-voting" && <ExamVotingPage token={token} coordinator={profile.role === "coordinator"} />}
+      {activeScreen === "space-booking" && ["normalStudent", "advisingStudent"].includes(profile.role) && <BookingPage token={token} />}
       {["courses", "terms", "offerings", "templates"].includes(activeScreen) && <AcademicWorkspace token={token} role={profile.role} section={activeScreen} onNavigate={openScreen} notify={report} />}
 
     </div>

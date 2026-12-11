@@ -18,17 +18,23 @@ const pages = {
   offerings:'Course offerings', 'copy-offerings':'Copy offerings', templates:'Schedule templates',
   'group-assignments':'Group assignments',
   'my-schedule':'My schedule', 'my-courses':'Registered courses',
-  'exam-voting':'Exam date voting',
+  'exam-voting':'Exam date voting', 'space-booking':'Space booking',
   'schedule-swap':'Eligible swap groups', preferences:'Schedule preferences',
   records:'Academic records', 'my-advisor':'My advisor', 'calendar-sync':'Calendar sync',
+  'campus-map':'Campus map', 'space-reservations':'Space reservations',
   login:'Sign in', forgot:'Forgot password', reset:'Reset password'
 };
-const roleNames = {coordinator:'Coordinator', administrator:'Administrator', advisor:'Advisor', advisingStudent:'Advising student', normalStudent:'Normal student'};
+const roleNames = {coordinator:'Coordinator', administrator:'Administrator', advisor:'Advisor', advisingStudent:'Advising student', normalStudent:'Normal student', teachingAssistant:'Teaching assistant'};
+const campusPages = ['campus-map', 'space-reservations'];
 const authPages = new Set(['login','forgot','reset']);
 function normalizePortalRoute(query) {
   const accountRole = localStorage.getItem(workspaceSessionKey) && localStorage.getItem('portal-account-role');
   if (accountRole && !Object.hasOwn(roleNames, query.get('role'))) query.set('role', accountRole);
   BobosPortalRoutes.normalize(query);
+  if (query.get('ada') === '1' && !authPages.has(query.get('page'))) {
+    if (accountRole) query.set('role', accountRole);
+    if (accountRole && !roleCanOpen(accountRole, query.get('page'))) query.set('page', 'overview');
+  }
   const target = query.get('page');
   const requestedRole = query.get('role');
   const explicitDestination = authPages.has(target)
@@ -129,9 +135,13 @@ const person = () => sessionStorage.getItem(workspaceAccountNameKey) || liveStud
 const href = (target, courseCode) => {
   const query = new URLSearchParams({page:target, role, preview:'live'});
   if (authPages.has(target) && returnAfterSignIn !== 'overview') query.set('next', returnAfterSignIn);
-  if (returnAfterSignIn === 'preferences' && (authPages.has(target) || target === 'preferences')) {
+  const returnKeys = {preferences:['student', 'term'], 'campus-map':['place', 'q'], 'space-reservations':['space', 'date']};
+  if (authPages.has(target) || target === returnAfterSignIn) {
     const current = new URLSearchParams(location.search);
-    for (const key of ['student', 'term']) {
+    const keys = returnKeys[returnAfterSignIn] || [];
+    const adaKeys = current.get('ada') === '1' && (authPages.has(target) || authPages.has(page))
+      ? ['ada', 'course', 'term', 'student', 'place', 'space', 'date'] : [];
+    for (const key of new Set([...keys, ...adaKeys])) {
       if (current.has(key)) query.set(key, current.get(key));
     }
   }
@@ -411,10 +421,13 @@ function courseLink(code,label,cls) {
 function groups(role){
   const managesAcademics = role === 'coordinator' || role === 'administrator';
   const advises = role === 'coordinator' || role === 'advisor';
+  const campus = ['Campus', campusPages];
+  if (role === 'teachingAssistant') return [['', ['overview']], campus];
   if (['normalStudent','advisingStudent'].includes(role)) return [
     ['', ['overview']],
     ['Classes', ['my-schedule','my-courses','exam-voting', ...(role === 'normalStudent' ? ['schedule-swap'] : ['preferences'])]],
-    ['Support', [...(role === 'advisingStudent' ? ['my-advisor','slot-changes'] : []),'calendar-sync', ...(role === 'advisingStudent' ? ['records','extra-hours','graduation-plans'] : [])]]
+    ['Support', [...(role === 'advisingStudent' ? ['my-advisor','slot-changes'] : []),'calendar-sync', ...(role === 'advisingStudent' ? ['records','extra-hours','graduation-plans'] : [])]],
+    campus
   ];
   return [
     ['', ['overview']],
@@ -429,7 +442,8 @@ function groups(role){
       'mandatory-removals', ...(advises ? ['slot-changes'] : []), ...(managesAcademics ? ['schedule-activity'] : [])
     ]],
     ['Academic setup', managesAcademics
-      ? ['courses','terms',role === 'administrator' ? 'offerings' : 'templates','group-assignments'] : []]
+      ? ['courses','terms',role === 'administrator' ? 'offerings' : 'templates','group-assignments'] : []],
+    campus
   ].filter(([, items]) => items.length);
 }
 function navigationParent(target, accountRole) {
@@ -586,6 +600,8 @@ function updateSidebarTerm() {
 function overview(){
   if(student()) return studentOverview();
   if (role === 'advisor') return advisorOverview();
+  if (role === 'teachingAssistant') return head(studyGreeting(), termContext('Teaching assistant workspace')) +
+    '<div class="section-head"><h2>Teaching spaces</h2>' + link('space-reservations','Find a room','btn primary') + '</div>' + studentNotificationPanel();
   const queueDestination = role==='coordinator' ? 'pending-work' : 'courses';
   const queueLabel = role==='coordinator' ? 'All work' : 'Course catalogue';
   const scheduleSummary = `<div class="staff-schedule-summary" data-schedule-summary aria-live="polite">${staffScheduleSummary()}</div>`;
@@ -690,7 +706,7 @@ function profile(){
     ['Schedule status', badge(display(real.scheduleStatus), statusTone(display(real.scheduleStatus)))],
   ]);
   const shortcuts = student() ? ['my-schedule',role==='advisingStudent'?'preferences':'my-courses'] :
-    role==='advisor' ? ['advising','student-schedules'] : role==='administrator' ? ['directory','financial-records'] : ['pending-work','student-schedules'];
+    role==='teachingAssistant' ? ['space-reservations','campus-map'] : role==='advisor' ? ['advising','student-schedules'] : role==='administrator' ? ['directory','financial-records'] : ['pending-work','student-schedules'];
   return heading + `<div class="profile-desk personal-profile">
     <aside class="profile-identity"><div class="campus-id">
       <div class="campus-wordmark"><img src="portal-card-index.svg" alt="">German University in Cairo</div>
@@ -701,7 +717,7 @@ function profile(){
       ${student() ? `<h2>Academic information</h2>${academic}` : ''}
       <h2>My workspace</h2><div class="profile-shortcuts">${shortcuts.map(target => link(target,
         icon({'pending-work':'inbox','student-schedules':'calendar','my-schedule':'calendar',preferences:'edit',
-          'my-courses':'book',advising:'people',directory:'people','financial-records':'book'}[target]) +
+          'my-courses':'book','space-reservations':'calendar','campus-map':'home',advising:'people',directory:'people','financial-records':'book'}[target]) +
         `<span>${pages[target]}</span>` + icon('chevron'), 'profile-shortcut')).join('')}</div>
     </div>
   </div>`;
@@ -1201,7 +1217,7 @@ function auth(){
       <header><span class="wordmark">${portalWordmark()}</span></header>
       <section class="auth-card">
         <h1>${title}</h1>
-        ${page==='login' ? (returnAfterSignIn !== 'overview' ? `<p>Sign in as ${roleNames[role]} to open ${navigationLabel(returnAfterSignIn)}.</p>` : '') : `<p>${page==='forgot'?'We’ll send a reset code to your university email.':'Enter the six-digit code from your email.'}</p>`}
+        ${page==='login' ? (returnAfterSignIn !== 'overview' ? `<p>Sign in${campusPages.includes(returnAfterSignIn) ? '' : ' as ' + roleNames[role]} to open ${navigationLabel(returnAfterSignIn)}.</p>` : '') : `<p>${page==='forgot'?'We’ll send a reset code to your university email.':'Enter the six-digit code from your email.'}</p>`}
         <form id="auth-form">
           ${page==='login' ? `<label>University email<input name="email" type="email" autocomplete="username" required></label>
             <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
@@ -1263,7 +1279,7 @@ const renderers = {
 };
 for (const screen of ['advising','directory','financial-records','mandatory-removals','group-assignments',
   'preferences','slot-changes','records','pending-work','schedule-activity','student-schedules',
-  'schedule-swap','exam-voting','courses','terms','offerings','templates']) {
+  'schedule-swap','exam-voting','courses','terms','offerings','templates','campus-map','space-reservations']) {
   renderers[screen] = () => portalService(screen, 'academic-services');
 }
 
@@ -1563,6 +1579,188 @@ function mountPortalService(host) {
   });
 }
 
+const adaLayer = document.querySelector('#ada-layer');
+const adaLauncher = document.querySelector('#ada-launcher');
+const adaSelection = document.querySelector('#ada-selection');
+const adaDesktop = matchMedia('(min-width: 641px) and (pointer: fine)');
+const adaReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let adaHost, disposeAda, adaDrag, adaAnchor, selectedAdaText = '';
+
+// Slot the shared Ada controls into the map dialog so the browser keeps them interactive there.
+document.addEventListener('campus-map-expanded', event => {
+  const service = app.querySelector('[data-portal-service]');
+  if (event.target !== service) return;
+  if (event.detail.expanded) service.append(adaLayer);
+  else {
+    closeAda({restoreFocus:false});
+    document.body.append(adaLayer);
+  }
+});
+
+function syncAda() {
+  const available = signedIn() && !authPages.has(page);
+  if (!available) closeAda({forgetBookmark:false, restoreFocus:false});
+  adaLauncher.hidden = !available || Boolean(adaHost);
+  if (available && new URLSearchParams(location.search).get('ada') === '1') openAda('full');
+}
+
+function closeAda({forgetBookmark = true, restoreFocus = true} = {}) {
+  if (!adaHost) return;
+  const host = adaHost;
+  if (forgetBookmark) {
+    const url = new URL(location.href);
+    url.searchParams.delete('ada');
+    if (url.href !== location.href) history.replaceState(history.state, '', url);
+  }
+  disposeAda?.();
+  disposeAda = undefined;
+  function finishClosing() {
+    if (adaHost !== host) return;
+    adaHost = null;
+    host.remove();
+    adaLauncher.setAttribute('aria-expanded', 'false');
+    adaLauncher.hidden = authPages.has(page) || !signedIn();
+    if (restoreFocus) adaLauncher.focus({preventScroll:true});
+  }
+  if (!restoreFocus || adaReducedMotion.matches || !host.hasChildNodes()) {
+    finishClosing();
+    return;
+  }
+  if (host.hasAttribute('data-closing')) return;
+  host.dataset.closing = 'true';
+  host.inert = true;
+  const timeout = setTimeout(finishClosing, 220);
+  host.addEventListener('animationend', event => {
+    if (event.target !== host || event.animationName !== 'ada-close') return;
+    clearTimeout(timeout);
+    finishClosing();
+  });
+}
+
+function adaPageContext() {
+  const query = new URLSearchParams(location.search);
+  const context = Object.fromEntries(['student', 'term', 'place', 'space', 'course', 'date']
+    .filter(key => query.has(key)).map(key => [key, query.get(key)]));
+  const target = history.state?.portalContext;
+  if (target?.studentId || target?.draftStudent?.studentId) context.student = target.studentId || target.draftStudent.studentId;
+  if (target?.termId) context.term = target.termId;
+  const service = app.querySelector('[data-portal-service]')?.shadowRoot;
+  if (page === 'campus-map') {
+    const map = service?.querySelector('[data-ada-place]');
+    if (map) context.place = map.dataset.adaPlace;
+  } else if (page === 'space-reservations') {
+    const booking = service?.querySelector('[data-ada-space]');
+    if (booking) {
+      context.space = booking.dataset.adaSpace;
+      context.date = booking.dataset.adaDate;
+    }
+  }
+  return context;
+}
+
+function openAda(view = 'compact', selection = '') {
+  if (!signedIn() || authPages.has(page)) return;
+  if (adaHost) {
+    if (selection) adaHost.dispatchEvent(new CustomEvent('ada-selection', {detail:{selection}}));
+    return;
+  }
+  const host = adaHost = document.createElement('section');
+  host.id = 'ada-panel';
+  if (view === 'compact' && adaAnchor && adaDesktop.matches && !selection) {
+    host.style.setProperty('--ada-anchor-x', adaAnchor.x + 'px');
+    host.style.setProperty('--ada-anchor-y', adaAnchor.y + 'px');
+  }
+  adaLayer.append(host);
+  host.addEventListener('ada-anchor', ({detail:{x,y}}) => positionAdaLauncher(x, y));
+  host.addEventListener('submit', () => {
+    host.dispatchEvent(new CustomEvent('ada-context', {detail:{from:page, context:adaPageContext()}}));
+  }, {capture:true});
+  adaSelection.hidden = true;
+  import('./ada.js').then(({mount}) => {
+    if (host !== adaHost) return;
+    const launcherBounds = !adaLauncher.hidden && view === 'compact' && !selection
+      ? adaLauncher.querySelector('svg').getBoundingClientRect() : undefined;
+    disposeAda = mount(host, {
+      token:localStorage.getItem(workspaceSessionKey), role, from:page, context:adaPageContext(),
+      view, selection, launcherBounds, onClose:() => closeAda()
+    });
+    adaLauncher.setAttribute('aria-expanded', 'true');
+    adaLauncher.hidden = true;
+  }).catch(() => {
+    if (host === adaHost) {
+      closeAda();
+      toast('Ada couldn’t load. Try again.', 'error');
+    }
+  });
+}
+
+function positionAdaLauncher(x, y) {
+  const radius = 31;
+  adaAnchor = {
+    x:Math.max(radius, Math.min(innerWidth - radius, x)),
+    y:Math.max(radius, Math.min(innerHeight - radius, y))
+  };
+  adaLauncher.style.setProperty('--ada-launcher-x', adaAnchor.x + 'px');
+  adaLauncher.style.setProperty('--ada-launcher-y', adaAnchor.y + 'px');
+  adaLauncher.classList.add('ada-launcher-moved');
+}
+adaLauncher.addEventListener('pointerdown', event => {
+  if (!adaDesktop.matches || !event.isPrimary || event.button !== 0) return;
+  adaDrag = {x:event.clientX, y:event.clientY, moved:false};
+  adaLauncher.setPointerCapture(event.pointerId);
+});
+adaLauncher.addEventListener('pointermove', event => {
+  if (!adaDrag || !adaLauncher.hasPointerCapture(event.pointerId)) return;
+  if (!adaDrag.moved && Math.hypot(event.clientX - adaDrag.x, event.clientY - adaDrag.y) < 6) return;
+  adaDrag.moved = true;
+  positionAdaLauncher(event.clientX, event.clientY);
+});
+adaLauncher.addEventListener('pointercancel', () => { adaDrag = undefined; });
+adaLauncher.addEventListener('click', event => {
+  const moved = event.detail && adaDrag?.moved;
+  adaDrag = undefined;
+  if (!moved) openAda();
+});
+window.addEventListener('resize', () => {
+  if (adaAnchor && adaDesktop.matches && !adaLauncher.hidden) positionAdaLauncher(adaAnchor.x, adaAnchor.y);
+});
+function updateAdaSelection() {
+  const selection = window.getSelection();
+  const content = app.querySelector('#content');
+  const shadowRoot = content?.querySelector('[data-portal-service]')?.shadowRoot;
+  const range = selection?.getComposedRanges?.({shadowRoots:shadowRoot ? [shadowRoot] : []})[0]
+    || (selection?.rangeCount ? selection.getRangeAt(0) : null);
+  const parent = range?.startContainer.parentElement;
+  selectedAdaText = selection?.toString().trim().slice(0, 1600) || '';
+  const eligible = range && content && parent && (content.contains(parent) || shadowRoot?.contains(parent))
+    && !parent.closest('input, textarea, select, [contenteditable], dialog, [role="dialog"], pre, code')
+    && !adaHost && signedIn() && !authPages.has(page);
+  if (!eligible || !selectedAdaText) {
+    adaSelection.hidden = true;
+    return;
+  }
+  const bounds = document.createRange();
+  bounds.setStart(range.startContainer, range.startOffset);
+  bounds.setEnd(range.endContainer, range.endOffset);
+  const rect = bounds.getBoundingClientRect();
+  if (!rect.width || rect.bottom < 0 || rect.top > innerHeight) {
+    adaSelection.hidden = true;
+    return;
+  }
+  const x = Math.max(57, Math.min(innerWidth - 57, rect.left + rect.width / 2));
+  adaSelection.style.left = x + 'px';
+  adaSelection.style.top = Math.max(8, rect.top - 44) + 'px';
+  adaSelection.hidden = false;
+}
+document.addEventListener('selectionchange', updateAdaSelection);
+window.addEventListener('scroll', () => { adaSelection.hidden = true; }, {passive:true});
+adaSelection.addEventListener('pointerdown', event => event.preventDefault());
+adaSelection.addEventListener('click', () => {
+  const selection = selectedAdaText;
+  window.getSelection()?.removeAllRanges();
+  if (selection) openAda('compact', selection);
+});
+
 function render(focus=false){
   const previousRole = document.body.dataset.portalRole;
   const sidebarScroll = app.querySelector('.sidebar')?.scrollTop || 0;
@@ -1587,9 +1785,11 @@ function render(focus=false){
   const back = page === 'overview' ? '' : button(icon('chevron')+'Back', 'page-back', 'portal-page-back');
   const body=authPages.has(page)?auth():`<div class="shell">${sidebar()}<div class="workspace"><header class="topbar">${link('overview',portalWordmark(),'mobile-nav wordmark')}<span class="term">${workspaces[lab.layout].name==='Claude Study'?'<small class="study-crumb">Academic workspace &nbsp; / &nbsp;</small>':''}${pageLabel}<span>${escapeHtml(displayTerm(currentAcademicTerm()))}</span></span><div class="topactions">${button(icon('menu')+'<span class="sr-only">Menu</span>','mobile-menu','mobile-menu')}${themeControl()}${accountControls()}</div></header><main class="content" data-screen="${page}" id="content" tabindex="-1">${back}${roleCanOpen(role, page) ? renderers[page]() : roleUnavailable()}</main></div></div>`;
   arrivalObserver?.disconnect();
+  if (app.contains(adaLayer)) document.body.append(adaLayer);
   disposePortalService?.();
   disposePortalService = undefined;
   app.innerHTML=body;
+  adaSelection.hidden = true;
   if (authPages.has(page)) {
     const themeTools = document.createElement('div');
     themeTools.className = 'portal-auth-theme';
@@ -1618,6 +1818,7 @@ function render(focus=false){
     if (navigation) navigation.scrollTop = navigationScroll;
   }
   if(focus)document.querySelector('#content')?.focus({preventScroll:true});
+  syncAda();
 }
 function portalNavigationSession() {
   let session = localStorage.getItem(workspaceNavigationKey);
@@ -1640,6 +1841,7 @@ function goToPreviousPage() {
 }
 function navigate(target, url, state = {}, back) {
   if (dialog.open) dialog.close();
+  closeAda({forgetBookmark:false, restoreFocus:false});
   const destination = new URL(url || href(pageKey(target)), location.href);
   if (authPages.has(target)) BobosPortalRoutes.normalize(destination.searchParams);
   else normalizePortalRoute(destination.searchParams);
@@ -1652,7 +1854,9 @@ function navigate(target, url, state = {}, back) {
     const {portalScreen, portalContext} = history.state || {};
     const isNewDestination = destination.href !== location.href || portalContext !== state.portalContext;
     const remember = !back && next !== 'overview' && roleCanOpen(role, page) && isNewDestination;
-    const previous = { page, url: location.search + location.hash, context: {portalScreen, portalContext}, scrollTop: window.scrollY };
+    const previousURL = new URL(location.href);
+    previousURL.searchParams.delete('ada');
+    const previous = { page, url: previousURL.search + previousURL.hash, context: {portalScreen, portalContext}, scrollTop: window.scrollY };
     state = {...state, portalNavigation: {session, role, path: remember ? [...path.slice(-24), previous] : path}};
   }
   page = next;
@@ -1667,6 +1871,7 @@ document.addEventListener('portal:open-service', ({detail: {screen, context}}) =
   const target = BobosPortalRoutes.screenPage(screen, role);
   const url = new URL(href(target), location.href);
   if (target === 'academic-services') url.searchParams.set('screen', screen);
+  if (screen === 'space-reservations' && typeof context?.space === 'string') url.searchParams.set('space', context.space);
   let portalContext = null;
   if (screen === 'preferences' && context?._id) {
     const { _id, studentId, fullName, email, user } = context;
@@ -1960,14 +2165,14 @@ document.addEventListener('submit',async event=>{
 dialog.addEventListener('click',event=>{if(event.target===dialog){const box=dialog.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)closeDialog();}});
 dialog.addEventListener('cancel',()=>{if(returnFocus?.isConnected)returnFocus.focus();});
 document.addEventListener('keydown',event=>{
-  if (authPages.has(page)) return;
+  if (authPages.has(page) || adaHost?.contains(event.target)) return;
   if(event.key==='/'&&!event.target.closest('input,textarea,select')&&!dialog.open){event.preventDefault();action('quick-find');return;}
   if(event.target.getAttribute('role')!=='tab'||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
   const buttons=Array.from(document.querySelectorAll('[role=tab]'));let i=buttons.indexOf(event.target);
   i=event.key==='Home'?0:event.key==='End'?buttons.length-1:(i+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
   event.preventDefault();selectView(buttons[i].dataset.tab);
 });
-window.addEventListener('popstate',()=>{const p=normalizePortalLocation();page=pageKey(p.get('page'));returnAfterSignIn=returnPage(p.get('next'));role=Object.hasOwn(roleNames,p.get('role'))?p.get('role'):'coordinator';tab='';selectedCourse=resolveCourse(p.get('course'));restoreLook();render(true);});
+window.addEventListener('popstate',()=>{closeAda({forgetBookmark:false, restoreFocus:false});const p=normalizePortalLocation();page=pageKey(p.get('page'));returnAfterSignIn=returnPage(p.get('next'));role=Object.hasOwn(roleNames,p.get('role'))?p.get('role'):'coordinator';tab='';selectedCourse=resolveCourse(p.get('course'));restoreLook();render(true);});
 window.addEventListener('storage',event=>{
   if (event.key === workspaceSessionKey) sessionStorage.removeItem(workspaceAccountNameKey);
   if (event.key===previewSessionKey && !signedIn() && !authPages.has(page)) {

@@ -64,3 +64,31 @@ test("advisor bookmarks resolve to the single illustrated page", () => {
   normalize(nested);
   assert.equal(nested.toString(), "page=my-advisor");
 });
+
+
+test("campus links enter the current Portal and retain their destination", () => {
+  for (const page of ["campus-map", "space-reservations"]) {
+    const url = siteEntry(new URL(`/${page}`, origin));
+    assert.equal(url.searchParams.get("page"), page);
+  }
+  const court = siteEntry(new URL("/space-reservations?space=court-1006852334", origin));
+  assert.equal(court.searchParams.get("space"), "court-1006852334");
+  for (const alias of ["/space-booking", "/?page=space-booking", "/workspace.html?screen=space-booking"]) {
+    const url = siteEntry(new URL(alias, origin));
+    assert.equal(url.searchParams.get("page"), "space-reservations");
+  }
+});
+
+test("Ada compatibility links open the assistant over the linked Portal page", () => {
+  for (const href of ["/ada", "/ada/", "/portal-studio/index.html?page=ada", "/workspace.html?screen=ada"]) {
+    const { searchParams } = siteEntry(new URL(href, origin));
+    assert.equal(searchParams.get("page"), "overview");
+    assert.equal(searchParams.get("ada"), "1");
+  }
+  const bookmark = new URLSearchParams("page=ada&from=space-reservations&space=court-1006852334");
+  normalize(bookmark);
+  assert.equal(bookmark.get("page"), "space-reservations");
+  assert.equal(bookmark.get("ada"), "1");
+  assert.equal(bookmark.get("space"), "court-1006852334");
+  assert.equal(bookmark.has("from"), false);
+});

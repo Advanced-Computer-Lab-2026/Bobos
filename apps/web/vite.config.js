@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, posix, relative, resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -23,7 +23,7 @@ function portalSite() {
       const extraPages = readdirSync(out, { recursive: true, withFileTypes: true })
         .filter(entry => entry.isFile() && /\.html?$/i.test(entry.name))
         .map(entry => relative(out, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
-        .filter(path => !htmlEntries.includes(path));
+        .filter(path => !htmlEntries.includes(path) && path !== "ada/index.html");
       if (extraPages.length) this.error(`Only Portal and its compatibility entries may ship. Remove: ${extraPages.join(", ")}`);
       const service = Object.values(bundle).find((file) => file.type === "chunk" && file.name === "portal-services");
       if (!service) this.error("The Portal services bundle is missing.");
@@ -32,7 +32,12 @@ function portalSite() {
         if (versioned.has(path)) return versioned.get(path);
         let contents = readFileSync(join(out, path));
         if (path === "portal-studio/app.js") {
-          contents = contents.toString().replace("'/portal-services.js'", JSON.stringify("/" + service.fileName));
+          contents = contents.toString()
+            .replace("'/portal-services.js'", JSON.stringify("/" + service.fileName))
+            .replace("'./ada.js'", JSON.stringify("/" + fingerprint("portal-studio/ada.js")));
+        }
+        if (path === "portal-studio/ada.js") {
+          contents = contents.toString().replace('"./ada-reply.js"', JSON.stringify("/" + fingerprint("portal-studio/ada-reply.js")));
         }
         const hash = createHash("sha256").update(contents).digest("hex").slice(0, 12);
         const target = path.replace(/\.(js|css)$/, `.${hash}.$1`);
@@ -48,6 +53,10 @@ function portalSite() {
           return `${attr}="/${fingerprint(path)}"`;
         });
         writeFileSync(file, html);
+        if (page === "index.html") {
+          mkdirSync(join(out, "ada"), { recursive: true });
+          writeFileSync(join(out, "ada/index.html"), html);
+        }
       }
     },
   };

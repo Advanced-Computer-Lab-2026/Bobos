@@ -1,0 +1,1188 @@
+{
+  "sources": [
+    "https://mgt.guc.edu.eg/en/FacultyandResearch/Marketing.aspx",
+    "https://mgt.guc.edu.eg/en/FacultyandResearch/accounting_and_finance.aspx",
+    "https://mgt.guc.edu.eg/en/FacultyandResearch/business_informatics.aspx",
+    "https://mgt.guc.edu.eg/en/FacultyandResearch/management_and_organisation.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/clinical_pharmacy.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/deanship.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/microbiology_immunology_biotechnology.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/pharmaceutical_biology.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/pharmaceutical_chemistry.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/pharmaceutical_technology.aspx",
+    "https://pbt.guc.edu.eg/en/about/staff/pharmacology_toxicology_Clinical_pharmacy.aspx",
+    "https://iet.guc.edu.eg/en/FacultyandResearch/departments.aspx"
+  ],
+  "offices": [
+    [
+      "Abdullah Khodary",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Ahmed Samy",
+      "B1.318",
+      "Assistant Lecturer of Entrepreneurship and Innovation",
+      3
+    ],
+    [
+      "Aisha Hassan Taha",
+      "B1.307",
+      "Teaching Assistant of Finance",
+      1
+    ],
+    [
+      "Ali Medhat Suleiman",
+      "B1.315",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Assoc. Prof. Dr. Raghda El Ebrashi",
+      "B5.333",
+      "Assoc. Professor of Strategic Management",
+      3
+    ],
+    [
+      "Assoc. Prof. Ehab Yaseen",
+      "B5.323",
+      "Associate Professor of Operations",
+      2
+    ],
+    [
+      "Assoc. Prof. Gamal Kassem",
+      "B5.319",
+      "Associate Professor of Business Informatics",
+      2
+    ],
+    [
+      "Assoc. Prof. Hadeer Hammad",
+      "B3.218",
+      "Associate Professor of Marketing",
+      0
+    ],
+    [
+      "Assoc. Prof. Hala Amin",
+      "B3.216",
+      "Associate Professor of Accounting",
+      1
+    ],
+    [
+      "Assoc. Prof. Heba Ali",
+      "B5.203",
+      "Associate Professor of Finance",
+      1
+    ],
+    [
+      "Assoc. Prof. Khaled Aboueisha",
+      "B5.107",
+      "Pharmacy and Biotechnology",
+      6
+    ],
+    [
+      "Assoc. Prof. Menatallah Darrag",
+      "B5.330",
+      "HoD, Associate Professor of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Assoc. Prof. Mohamed Hassan Solayman",
+      "B5.129",
+      "Pharmacy and Biotechnology",
+      4
+    ],
+    [
+      "Assoc. Prof. Nermin Salah",
+      "B5.105",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Assoc. Prof. Nesrine Elgohary",
+      "B5.104",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Assoc. Prof. Sara El Deeb",
+      "B3.214",
+      "Associate Professor of Marketing",
+      0
+    ],
+    [
+      "Associate Prof. Dr. Maie Taha",
+      "B5.108",
+      "Pharmacy and Biotechnology",
+      9
+    ],
+    [
+      "Aya Ahmed",
+      "B1.318",
+      "Teaching Assistant of Strategic Management",
+      3
+    ],
+    [
+      "Aya Amir",
+      "B1.310",
+      "Assistant Lecturer of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Donia Elnaggar",
+      "B1.305",
+      "Teaching Assistant of Marketing",
+      0
+    ],
+    [
+      "Dr. Amira Magdy Mirghani",
+      "B5.304",
+      "Assistant Professor of Strategic Management",
+      3
+    ],
+    [
+      "Dr. Aya Ashraf Ezzat Ali Ismail",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      9
+    ],
+    [
+      "Dr. Aya Zakaria",
+      "B1.115",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Ayman Al-Serafi",
+      "B5.202",
+      "Assistant Professor of Business Informatics",
+      2
+    ],
+    [
+      "Dr. Dalia Sherif Elhelw",
+      "B1.115",
+      "Pharmacy and Biotechnology",
+      4
+    ],
+    [
+      "Dr. Danira Ashraf Habashy",
+      "B6.208",
+      "Pharmacy and Biotechnology",
+      4
+    ],
+    [
+      "Dr. Diana Mostafa",
+      "B5.307",
+      "Assistant Professor of Accounting",
+      1
+    ],
+    [
+      "Dr. Dina Hady Ismail Abou-shady",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Donia Mohamed Eyad Abul Hagag Hafez",
+      "B1.203",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Farah Ahmed Soliman",
+      "B5.220",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Hagar Adib",
+      "B5.206",
+      "Assistant Professor of Marketing",
+      0
+    ],
+    [
+      "Dr. Heba Ehab Mohamed Elnakib",
+      "B1.225",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Hend Abdalla Zaghloul Khalifa",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Islam Tariq Eddiasty",
+      "B5.127",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Liza Samir Botros",
+      "B7.206",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Lobna Mohamed Abdelrauf Masoud Serhan",
+      "B7.207",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Magy Maged Herz",
+      "B7.207",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Mai Mohamed Tarek Ghannoum",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      4
+    ],
+    [
+      "Dr. Manar Mansour Soliman",
+      "B5.114",
+      "Pharmacy and Biotechnology",
+      7
+    ],
+    [
+      "Dr. Mariam Ahmed El-Zohairy",
+      "B1.225",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Marian Magdy Ramsis",
+      "B5.228",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Marwa Hany",
+      "B7.206",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Mayar Waleed Salaheldin",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      4
+    ],
+    [
+      "Dr. Mennatallah Mohamed Abdallah",
+      "B1.220",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Michael Emad George",
+      "B1.203",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Mirna Victor Azmy Ayad",
+      "B1.203",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Mona Ali",
+      "B3.115",
+      "Assistant Professor of Operations",
+      2
+    ],
+    [
+      "Dr. Mona Wagdy Hussein",
+      "B1.237",
+      "Assistant Professor of International Business",
+      3
+    ],
+    [
+      "Dr. Monica Mosaad Rostom",
+      "B6.208",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Nadia Mohamed Sharaf",
+      "B5.120",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Noha Fouad ElHadary",
+      "B5.127",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Noha Tarek Amer",
+      "B5.229",
+      "Assistant Professor of Business Informatics",
+      2
+    ],
+    [
+      "Dr. Nouran Osama Albably",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Radwa Abdelmoniem Mohamed",
+      "B1.110",
+      "Pharmacy and Biotechnology",
+      9
+    ],
+    [
+      "Dr. Ragwa Mansour",
+      "B5.120",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Dr. Rasha Saad Hassan",
+      "B3.217",
+      "Associate Professor of Entrepreneurship and Innovation",
+      3
+    ],
+    [
+      "Dr. Reem Ahmed Wagdy",
+      "B1.225",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Reem Hisham Allam",
+      "B5.230",
+      "Assistant Professor of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Dr. Reham Ahmed Wagdy",
+      "B1.225",
+      "Pharmacy and Biotechnology",
+      7
+    ],
+    [
+      "Dr. Reham Waheed Ezzat Mahmoud Alajami",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Salma Mahmoud Sadek Abozeid",
+      "B1.220",
+      "Pharmacy and Biotechnology",
+      6
+    ],
+    [
+      "Dr. Salma Mohamed ElShamy",
+      "B1.220",
+      "Pharmacy and Biotechnology",
+      7
+    ],
+    [
+      "Dr. Salma Toson",
+      "B1.305",
+      "Assistant Professor of Innovation and Entrepreneurship",
+      3
+    ],
+    [
+      "Dr. Sara Mahmoud Atwa",
+      "B1.220",
+      "Pharmacy and Biotechnology",
+      7
+    ],
+    [
+      "Dr. Sara Refaat Elmasry",
+      "B1.222",
+      "Pharmacy and Biotechnology",
+      9
+    ],
+    [
+      "Dr. Sara Shohdy Thabit",
+      "B7.206",
+      "Pharmacy and Biotechnology",
+      7
+    ],
+    [
+      "Dr. Shahir Aziz",
+      "B3.118",
+      "Pharmacy and Biotechnology",
+      9
+    ],
+    [
+      "Dr. Shereen Ekram",
+      "B5.134",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Sherif Nasser Aref Nashed",
+      "B1.203",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Youssef Aboushady",
+      "B1.205",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Dr. Youssef Helmi Youssef",
+      "B1.203",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Eman Gehad",
+      "B5.204",
+      "Assistant Lecturer of Accounting",
+      1
+    ],
+    [
+      "Eyad Rashed",
+      "B1.320",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Farah Bashir",
+      "B1.320",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Farah Mohamed Hussien",
+      "B3.211",
+      "Assistant Lecturer of Marketing",
+      0
+    ],
+    [
+      "Farida Dawood",
+      "B1.305",
+      "Teaching Assistant of Strategic Management",
+      3
+    ],
+    [
+      "Farida Elhussainy",
+      "B1.322",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Farida Elnaggar",
+      "B5.208",
+      "Teaching Assistant of Operations",
+      2
+    ],
+    [
+      "Farida Waleed",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Habiba Hamdy Elsayed",
+      "B1.218",
+      "Assistant Lecturer of Accounting",
+      1
+    ],
+    [
+      "Habiba Nabil",
+      "B1.315",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Hana Hashem",
+      "B1.318",
+      "Teaching Assistant of Strategic Management",
+      3
+    ],
+    [
+      "Hania Waleed",
+      "B1.307",
+      "Assistant Lecturer of Accounting",
+      1
+    ],
+    [
+      "Hussein Sallam",
+      "B1.124",
+      "Assistant Lecturer of Finance",
+      1
+    ],
+    [
+      "Jana Abdelhadi",
+      "B1.307",
+      "Teaching Assistant of Innovation and Technology Management",
+      3
+    ],
+    [
+      "Jana Atared",
+      "B1.307",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Jana Baher",
+      "B1.218",
+      "Teaching Assistant of Marketing",
+      0
+    ],
+    [
+      "Jana Mohamed Abdalla",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Jana Tamer",
+      "B1.307",
+      "Teaching Assistant of Innovation and Technology Management",
+      3
+    ],
+    [
+      "Jana Wael",
+      "B1.305",
+      "Teaching Assistant of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Jana Waleed",
+      "B1.307",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Laila Elkordi",
+      "B1.305",
+      "Teaching Assistant of Finance",
+      1
+    ],
+    [
+      "Laila Gohar",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Lamiaa Eltantawy",
+      "B1.124",
+      "Teaching Assistant of Operations",
+      2
+    ],
+    [
+      "Lujain Sheta",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Malak Sherif",
+      "B1.305",
+      "Teaching Assistant of Marketing",
+      0
+    ],
+    [
+      "Mariam Abobasha",
+      "B1.124",
+      "Assistant Lecturer of Marketing",
+      0
+    ],
+    [
+      "Mariam Elemary",
+      "B1.218",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Mariam Elsawi",
+      "B1.307",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Mariam Ezzat",
+      "B1.307",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Mariam Hassan",
+      "B1.305",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Mariam Mohamed Ahmed",
+      "B1.307",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Mariam Nabil",
+      "B1.305",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Maryam Mamdouh Gomaa",
+      "B1.320",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Menna Abdelnasser",
+      "B1.316",
+      "Assistant Lecturer of Operations",
+      2
+    ],
+    [
+      "Mennatallah A. Moussa",
+      "B5.204",
+      "Assistant Lecturer of Accounting",
+      1
+    ],
+    [
+      "Mennatallah El sayed",
+      "B1.124",
+      "Teaching Assistant of Marketing",
+      0
+    ],
+    [
+      "Merihan Attia",
+      "B3.210",
+      "Assistant Lecturer of Innovation and Technology Management",
+      3
+    ],
+    [
+      "Mohab Gehad Ibrahim",
+      "B5.332",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Nada Aboelyazid",
+      "B5.335",
+      "Assistant Lecturer of Accounting",
+      1
+    ],
+    [
+      "Nada Ashraf Emam",
+      "B1.316",
+      "Assistant Lecturer of Operations",
+      2
+    ],
+    [
+      "Nada Ayman",
+      "B3.110",
+      "Assistant Lecturer of Finance",
+      1
+    ],
+    [
+      "Nada Elhag",
+      "B3.213",
+      "Assistant Lecturer of Finance",
+      1
+    ],
+    [
+      "Nada Khaled",
+      "B3.211",
+      "Assistant Lecturer of Finance",
+      1
+    ],
+    [
+      "Nada Mohyudeen",
+      "B1.320",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Nada Rostum",
+      "B1.307",
+      "Teaching Assistant of Finance",
+      1
+    ],
+    [
+      "Omar Tarek",
+      "B5.229",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Prof. Dr. Ahmed Amin",
+      "B5.312",
+      "DBA & MBA Director, Professor of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Prof. Dr. Ashraf Abadi",
+      "B5.106",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Prof. Dr. Darius Zlotos",
+      "B5.102",
+      "Pharmacy and Biotechnology",
+      8
+    ],
+    [
+      "Prof. Dr. Ehab K. A. Mohamed",
+      "B5.309",
+      "GUC Vice President for Student Affairs",
+      1
+    ],
+    [
+      "Prof. Dr. Hassan Ouda",
+      "B5.329",
+      "Professor of Accounting",
+      1
+    ],
+    [
+      "Prof. Dr. Heba Handoussa",
+      "B5.130",
+      "Pharmacy and Biotechnology",
+      7
+    ],
+    [
+      "Prof. Dr. Mohamed El-Azizi",
+      "B5.119",
+      "Pharmacy and Biotechnology",
+      5
+    ],
+    [
+      "Prof. Dr. Mohamed Zakaria Gad",
+      "B5.122",
+      "Pharmacy and Biotechnology",
+      5
+    ],
+    [
+      "Prof. Dr. Mohammad Abdelhalim",
+      "B5.133",
+      "Pharmacy and Biotechnology",
+      5
+    ],
+    [
+      "Prof. Dr. Mona Elbannan",
+      "B5.334",
+      "Vice Dean for Student Affairs, Professor of Finance",
+      1
+    ],
+    [
+      "Prof. Dr. Noha El-Bassiouny",
+      "B5.313",
+      "Vice Dean for Academic Affairs, HOD, Professor of Marketing",
+      0
+    ],
+    [
+      "Prof. Dr. Ralf Klischewski",
+      "C3.111",
+      "Professor of Business Informatics",
+      2
+    ],
+    [
+      "Prof. Dr. Rasha Hanafi",
+      "B5.103",
+      "Pharmacy and Biotechnology",
+      5
+    ],
+    [
+      "Prof. Dr. Samar Mansour",
+      "B5.113",
+      "Pharmacy and Biotechnology",
+      9
+    ],
+    [
+      "Prof. Hany Ismail",
+      "B5.318",
+      "HoD, Professor of Business Informatics",
+      2
+    ],
+    [
+      "Prof. Hend El Tayebi",
+      "B5.112",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Prof. Hend El Tayebi (Health Economics)",
+      "B5.112",
+      "Pharmacy and Biotechnology",
+      4
+    ],
+    [
+      "Prof. Lobna Abdelaal Kassem",
+      "B5.125",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Prof. Nabila Hamdi",
+      "B3.114",
+      "Pharmacy and Biotechnology",
+      10
+    ],
+    [
+      "Raneem Ahmed",
+      "B1.322",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Reem Refaat",
+      "B1.310",
+      "Assistant Lecturer of Accounting",
+      1
+    ],
+    [
+      "Reem Wael Elshimy",
+      "B1.318",
+      "Teaching Assistant of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Renad Abdelhaleem",
+      "B1.318",
+      "Teaching Assistant of Human Resources and Organizational Behavior",
+      3
+    ],
+    [
+      "Roqaya Emad",
+      "B1.318",
+      "Assistant Lecturer of Strategic Management",
+      3
+    ],
+    [
+      "Salma Aboulgheit",
+      "B1.320",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Salma Ashraf",
+      "B5.205",
+      "Assistant Lecturer of Operations",
+      2
+    ],
+    [
+      "Salma Ehab Mohamed",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Salma Hossam",
+      "B1.320",
+      "Teaching Assistant of Finance",
+      1
+    ],
+    [
+      "Salma yonis",
+      "B1.305",
+      "Teaching Assistant of Strategic Management",
+      3
+    ],
+    [
+      "Sama Soliman",
+      "B1.322",
+      "Teaching Assistant of Business Informatics",
+      2
+    ],
+    [
+      "Seifeldeen Noureldeen",
+      "B1.124",
+      "Teaching Assistant of Marketing",
+      0
+    ],
+    [
+      "Sherry Nasser",
+      "B1.320",
+      "Assistant Lecturer of Information Systems",
+      2
+    ],
+    [
+      "Somaya Amer",
+      "B1.305",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Tameem Alghazaly",
+      "B5.332",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Yamen Nada",
+      "B1.218",
+      "Teaching Assistant of Accounting",
+      1
+    ],
+    [
+      "Yara Hussein",
+      "B1.318",
+      "Teaching Assistant of Innovation and Technology Management",
+      3
+    ],
+    [
+      "Yara Yasser",
+      "B1.318",
+      "Teaching Assistant of Strategic Management",
+      3
+    ],
+    [
+      "Yasmin Hazem Elmousaly",
+      "B1.320",
+      "Assistant Lecturer of Business Informatics",
+      2
+    ],
+    [
+      "Yomna Sorour",
+      "B1.309",
+      "Assistant Lecturer of Marketing",
+      0
+    ],
+    [
+      "Youmna Soliman El-Sherbiny",
+      "B1.309",
+      "Assistant Lecturer of Marketing",
+      0
+    ],
+    [
+      "Prof. Dr. Tallal Osama ElShabrawy",
+      "C3.319",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Prof. Dr. Ahmed El-Mahdy",
+      "C3.321",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Prof. Dr. Hany Fathy Hammad",
+      "C3.322",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Prof. Dr. Abdelmegid Allam",
+      "C3.215",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Visiting Prof. Dr. Mohamed Ehsan Ashour",
+      "C3.323",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Prof. Dr. Mohamed Abdel Ghany",
+      "C3.313",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Associate Prof. Eman Azab",
+      "C3.315",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Prof. Dr. -Ing. Maggie Mashaly",
+      "C3.220",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Associate Prof. Wassim Alexan",
+      "C3.213",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Associate Prof. Dr. Haitham Omran",
+      "C3.221",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Dr. Minar El Aassar",
+      "C3.314",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Dr. Engy Ali",
+      "C3.317",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Dr. Sara Azzam",
+      "C4.209",
+      "Faculty, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Abdelaziz Gohar",
+      "C4.228",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Ahmed Gamil",
+      "C4.331",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Ali Ahmed",
+      "C4.329",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Dina Sherif",
+      "C3.307",
+      "Teaching Assistant, Information Engineering and Technology (back office)",
+      11
+    ],
+    [
+      "Eng. Fadwa Foda",
+      "C3.219",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Farida Amin",
+      "C4.232",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Fayrouz Shaheen",
+      "C3.307",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Khaled Omar",
+      "C4.303",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Marwa Mahmoud",
+      "C3.330",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Menatallah Saleh",
+      "C4.329",
+      "Teaching Assistant, Information Engineering and Technology (back office)",
+      11
+    ],
+    [
+      "Eng. Mohamed Alaa",
+      "C3.207",
+      "Teaching Assistant, Information Engineering and Technology (back office)",
+      11
+    ],
+    [
+      "Eng. Mohamed Amr",
+      "C4.329",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Mohamed El-Haddad",
+      "C3.217",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Mohamed Magdy",
+      "C3.330",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Mostafa Elshimy",
+      "C4.228",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Nada Yehia",
+      "C3.307",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Nawraz Saeed",
+      "C4.329",
+      "Teaching Assistant, Information Engineering and Technology (front office)",
+      11
+    ],
+    [
+      "Eng. Nouran Arafat",
+      "C3.218",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Omar Elsebai",
+      "C4.228",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Randa El-khosht",
+      "C3.206",
+      "Teaching Assistant, Information Engineering and Technology (back office)",
+      11
+    ],
+    [
+      "Eng. Reem Gamal",
+      "C3.307",
+      "Teaching Assistant, Information Engineering and Technology (back office)",
+      11
+    ],
+    [
+      "Eng. Sama Ashraf",
+      "C4.329",
+      "Teaching Assistant, Information Engineering and Technology (back office)",
+      11
+    ],
+    [
+      "Eng. Samar Shukry",
+      "C3.219",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Sarah Imam",
+      "C3.330",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ],
+    [
+      "Eng. Zeina Samir",
+      "C4.232",
+      "Teaching Assistant, Information Engineering and Technology",
+      11
+    ]
+  ]
+}

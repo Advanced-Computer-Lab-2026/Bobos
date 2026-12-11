@@ -17,7 +17,10 @@ import swapRoutes from "./routes/swaps.routes.js";
 import financeRoutes from "./routes/finance.routes.js";
 import mandatoryRemovalRoutes from "./routes/mandatoryRemoval.routes.js";
 import extraHoursRoutes from "./routes/extra-hours.routes.js";
+import adaRoutes from "./routes/ada.routes.js";
+import spaceReservationsRoutes from "./routes/space-reservations.routes.js";
 import examVotingRoutes from "./routes/exam-voting.routes.js";
+import spacesRoutes from "./routes/spaces.routes.js";
 import { requireAuth } from "./middleware/auth.middleware.js";
 import { getProfile } from "./controllers/identity.controller.js";
 import { apiErrorHandler } from "./middleware/error.middleware.js";
@@ -68,7 +71,10 @@ app.use("/api/advising/mandatory-removal-requests", mandatoryRemovalRoutes);
 app.use("/api/mandatory-removals", mandatoryRemovalRoutes);
 app.use("/api/slot-changes", slotChangeRoutes);
 app.use("/api/extra-hours", extraHoursRoutes);
+app.use("/api/ada", adaRoutes);
+app.use("/api/space-reservations", spaceReservationsRoutes);
 app.use("/api/exam-voting", examVotingRoutes);
+app.use("/api/spaces", spacesRoutes);
 app.get("/api/profile", requireAuth, getProfile);
 app.get("/api/health", (_req, res) => {
   res.json({
