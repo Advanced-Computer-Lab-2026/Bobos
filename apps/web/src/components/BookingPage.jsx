@@ -16,44 +16,51 @@ const shortDay = (value) => shortDayFormat.format(asDate(value));
 const checkedAt = (value) => (value ? clockFormat.format(new Date(value)) : "");
 const kindNames = { room: "Room", court: "Court" };
 const slotStates = { free: "Free", yours: "Yours", taken: "Booked", passed: "Passed", class: "Teaching" };
+const startTime = (label) => String(label || "").split("–")[0];
 
-function SpaceCard({ space, selected, onSelect, busy, focused }) {
-  const [expanded, setExpanded] = useState(false);
+function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date }) {
   const total = space.slots.length;
-  const shown = expanded ? space.slots : space.slots.slice(0, 12);
+  const facts = [
+    kindNames[space.kind],
+    space.building,
+    space.floor,
+    space.capacity ? `seats ${space.capacity}` : "",
+    space.hours,
+    space.features.join(", "),
+  ].filter(Boolean).join(" · ");
   return <article className="space-card" data-kind={space.kind} data-space-id={space.id} data-campus-space={space.slug}>
-    <header className="space-card-heading">
-      <div>
-        <h2>{space.name}</h2>
-        <p>{kindNames[space.kind]} · {space.building}{space.floor ? ` · ${space.floor}` : ""}{space.capacity ? ` · seats ${space.capacity}` : ""}</p>
-        <p className="space-card-hours">Open {space.hours} · one hour per booking</p>
-      </div>
-      <span className="space-card-free" data-empty={space.freeCount === 0 || undefined}>
+    <div className="space-card-heading">
+      <h2>{space.name}</h2>
+      <span className="space-card-free" data-empty={space.isClosed || space.freeCount === 0 || undefined}>
         {space.isClosed ? "Closed" : space.freeCount === 0 ? "Fully booked" : `${space.freeCount} of ${total} free`}
       </span>
-    </header>
-    {space.features.length > 0 && <ul className="space-card-features" aria-label={`${space.name} facilities`}>
-      {space.features.map((feature) => <li key={feature}>{feature}</li>)}
+    </div>
+    <p className="space-card-meta">{facts}</p>
+    {space.isClosed ? <p className="space-card-closed">{space.closedNote}</p> : <ul className="space-slots" aria-label={`${space.name} hours`}>
+      {space.slots.map((slot) => {
+        const isSelected = selected?.spaceId === String(space.id) && selected?.startMinute === slot.startMinute;
+        const unavailable = slot.state !== "free";
+        return <li key={slot.startMinute}>
+          <button type="button" className="space-slot" data-state={slot.state} data-start-minute={slot.startMinute} data-selected={isSelected || undefined}
+            aria-pressed={slot.state === "free" ? isSelected : undefined}
+            aria-label={`${space.name}, ${slot.label}, ${slotStates[slot.state]}`}
+            disabled={busy || unavailable} onClick={() => onSelect(space, slot)}>
+            <span className="space-slot-time">{slot.label}</span>
+            <span className="space-slot-start" aria-hidden="true">{startTime(slot.label)}</span>
+            <span className="space-slot-state">{slotStates[slot.state]}</span>
+          </button>
+        </li>;
+      })}
     </ul>}
-    {space.isClosed ? <p className="space-card-closed">{space.closedNote}</p> : <>
-      <ul className="space-slots" aria-label={focused ? "Hourly time slots" : `${space.name} slots`}>
-        {shown.map((slot) => {
-          const isSelected = selected?.spaceId === String(space.id) && selected?.startMinute === slot.startMinute;
-          const unavailable = slot.state !== "free";
-          return <li key={slot.startMinute}>
-            <button type="button" className="space-slot" data-state={slot.state} data-start-minute={slot.startMinute} data-selected={isSelected || undefined}
-              aria-pressed={slot.state === "free" ? isSelected : undefined}
-              aria-label={`${space.name}, ${slot.label}, ${slotStates[slot.state]}`}
-              disabled={busy || unavailable} onClick={() => onSelect(space, slot)}>
-              <span className="space-slot-time">{slot.label}</span>
-              <span className="space-slot-state">{slotStates[slot.state]}</span>
-            </button>
-          </li>;
-        })}
-      </ul>
-      {total > 12 && <button type="button" className="outline-button space-slots-more" aria-expanded={expanded}
-        onClick={() => setExpanded((value) => !value)}>{expanded ? "Show fewer slots" : `Show all ${total} slots`}</button>}
-    </>}
+    {selected?.spaceId === String(space.id) && <div className="space-row-action" role="group" aria-label="Selected slot">
+      <p className="space-row-choice"><strong>{selected.name}</strong> · {longDay(date)} · {selected.label}</p>
+      <div className="space-row-buttons">
+        <button type="button" className="text-button" disabled={busy} onClick={onClear}>Clear</button>
+        <button type="button" className="primary-button" disabled={busy} aria-busy={busy} onClick={onReserve}>
+          {busy ? "Reserving…" : "Reserve slot"}
+        </button>
+      </div>
+    </div>}
   </article>;
 }
 
@@ -73,11 +80,11 @@ function ReservationRow({ booking, onCancel, busy }) {
       <strong>{booking.reference}</strong>
     </div>
     <div className="space-reservation-action">
-      {booking.status === "cancelled" ? <span className="status-pill muted">Cancelled</span>
+      {booking.status === "cancelled" ? <span className="space-reservation-state">Cancelled</span>
         : booking.canCancel ? <PaperTossButton disabled={busy} tossing={busy}
           label={`Cancel the booking for ${booking.space.name} on ${longDay(booking.date)} at ${booking.label}`}
           onClick={() => onCancel(booking)}>Cancel</PaperTossButton>
-          : <span className="status-pill muted">Finished</span>}
+          : <span className="space-reservation-state">Finished</span>}
     </div>
   </li>;
 }
@@ -203,18 +210,18 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
       <div>
         <p className="eyebrow">Campus spaces</p>
         <h1>Space reservations</h1>
-        <p>Choose a room or court and reserve an available hour.</p>
+        <p className="space-booking-lede">Choose a room or court and reserve a free hour.</p>
       </div>
-      <div className="space-booking-freshness">
-        <span>{data ? `Availability checked ${checkedAt(data.checkedAt)} · Cairo` : "Checking availability…"}</span>
-        <button type="button" className="outline-button" onClick={refresh} disabled={loading}>Refresh</button>
-      </div>
+      <p className="space-booking-freshness">
+        <span>{data ? `Checked ${checkedAt(data.checkedAt)} · Cairo` : "Checking availability…"}</span>
+        <button type="button" className="text-button" onClick={refresh} disabled={loading}>Refresh</button>
+      </p>
     </header>
 
-    {error && <p className="feedback error" role="alert">{error} <button type="button" className="outline-button"
+    {error && <p className="feedback error" role="alert">{error} <button type="button" className="text-button"
       onClick={() => setAttempt((value) => value + 1)}>Try again</button></p>}
 
-    {data && <div className="space-day-strip" role="group" aria-label="Choose a day">
+    {data && <div className="space-day-rail" role="group" aria-label="Choose a day">
       {data.windowDays.map((day) => <button type="button" key={day.date} className="space-day" data-date={day.date} data-selected={day.date === date || undefined}
         aria-pressed={day.date === date} aria-label={`${day.isToday ? "Today, " : ""}${longDay(day.date)}`}
         onClick={() => {
@@ -231,32 +238,28 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
       </button>)}
     </div>}
 
-    <div className="space-filter" role="group" aria-label="Filter spaces">
-      {[["all", "All spaces"], ["room", "Rooms"], ["court", "Courts"]].map(([value, label]) =>
-        <button type="button" key={value} className="space-filter-button" data-selected={kind === value || undefined}
-          aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
+    <div className="space-toolbar">
+      <div className="space-filter" role="group" aria-label="Filter spaces">
+        {[["all", "All spaces"], ["room", "Rooms"], ["court", "Courts"]].map(([value, label]) =>
+          <button type="button" key={value} className="space-filter-button" data-selected={kind === value || undefined}
+            aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
+      </div>
+      <p className="space-legend">
+        <span data-state="free">Free</span>
+        <span data-state="yours">Yours</span>
+        <span data-state="taken">Booked</span>
+        <span data-state="class">Teaching</span>
+      </p>
     </div>
+
+    {!selected && <p className="space-booking-hint">Pick a free hour to reserve it. Booked, teaching and passed hours are unavailable.</p>}
 
     {loading && !currentGrid && <p role="status">Loading spaces…</p>}
     {currentGrid && spaces.length === 0 && <p className="panel">No spaces match that filter.</p>}
     <div className="space-register">
-      {spaces.map((space) => <SpaceCard key={space.id} space={space} selected={selected} onSelect={chooseSlot} busy={busy || loading} focused={space === focus} />)}
+      {spaces.map((space) => <SpaceRow key={space.id} space={space} selected={selected} onSelect={chooseSlot}
+        onClear={() => setSelected(null)} onReserve={reserve} busy={busy || loading} date={date} />)}
     </div>
-
-    <section className="space-booking-bar" aria-label="Selected slot">
-      {selected ? <>
-        <div>
-          <span className="eyebrow">Selected</span>
-          <p><strong>{selected.name}</strong> · {longDay(date)} · {selected.label}</p>
-        </div>
-        <div className="space-booking-bar-actions">
-          <button type="button" className="outline-button" disabled={busy} onClick={() => setSelected(null)}>Clear</button>
-          <button type="button" className="primary-button" disabled={busy} aria-busy={busy} onClick={reserve}>
-            {busy ? "Reserving…" : "Reserve slot"}
-          </button>
-        </div>
-      </> : <p className="space-booking-hint">Pick a free slot above to reserve it. Booked, teaching and passed hours are unavailable.</p>}
-    </section>
 
     <section className="space-reservations" aria-labelledby="space-reservations-title" ref={reservationsSection}>
       <header className="space-reservations-heading">
@@ -265,7 +268,7 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
       </header>
       {reservations === null ? <p role="status">Loading your reservations…</p>
         : upcoming.length === 0 && past.length === 0 ? <div className="space-reservations-empty">
-          <img src="/portal-studio/images/extra-hours-folder.svg" width="96" height="72" alt="" />
+          <img src="/portal-studio/images/extra-hours-folder.svg" width="72" height="54" alt="" />
           <div><h3>No reservations yet</h3><p>An hour you book appears here with its reference, and you can cancel it until it starts.</p></div>
         </div> : <>
           {upcoming.length > 0 && <ul className="space-reservation-list">
