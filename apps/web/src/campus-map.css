@@ -354,3 +354,15 @@
 }
 .campus-route-result > strong { font-size: 15px; color: var(--route-ink); }
 .campus-route-result .campus-action { margin-top: 10px; }
+
+.campus-search-clear {
+  flex: none;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 4px 2px;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

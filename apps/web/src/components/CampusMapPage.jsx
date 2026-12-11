@@ -406,9 +406,13 @@ export default function CampusMapPage({ session }) {
       <div className="campus-search">
         <form role="search" onSubmit={(event) => { event.preventDefault(); if (results[0]) choose(results[0], true); }}>
           <Icon name="search" />
-          <input type="search" value={query}
+          <input type="search" name="destinationSearch" value={query}
             onFocus={() => { if (expanded) setShowExpandedResults(true); }}
             onChange={(event) => { setQuery(event.target.value); if (expanded) setShowExpandedResults(true); }} aria-label="Find a room, place or TA" placeholder="Find a room, place or TA" />
+          {query && <button type="button" className="campus-search-clear" onClick={(event) => {
+            setQuery("");
+            event.currentTarget.form.elements.namedItem("destinationSearch")?.focus();
+          }}>Clear search</button>}
         </form>
         <div className="campus-filters" aria-label="Filter destinations">
           {filters.map(([id, label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => { setFilter(id); if (expanded) setShowExpandedResults(true); }}>{label}</button>)}
