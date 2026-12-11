@@ -85,6 +85,185 @@ async function signIn(page, account, pass) {
   await page.getByRole("button", { name: /continue/i }).click();
 }
 
+async function mockAda(page, reply) {
+  let turn;
+  await page.route("**/api/ada/conversations", route => route.fulfill({
+    json: route.request().method() === "POST" ? { _id: "assistant-test", mode: "confirm" } : { available: true, conversations: [] },
+  }));
+  await page.route("**/api/ada/conversations/assistant-test/turns", route => {
+    turn = route.request().postDataJSON();
+    return route.fulfill({
+      contentType: "application/x-ndjson",
+      body: [JSON.stringify({ type: "delta", text: reply }), JSON.stringify({ type: "done", status: "done" }), ""].join("\n"),
+    });
+  });
+  return () => turn;
+}
+
+test("Ada opens above the campus map, gets the selected context and preserves the map", async ({ page }) => {
+  const turn = await mockAda(page, "The Library is in C1.");
+  await page.setViewportSize({width:390, height:844});
+  await page.goto(baseURL + "/?page=campus-map");
+  await signIn(page, email, password);
+  const search = page.getByRole("searchbox", {name:"Find a room, place or TA"});
+  await search.fill("Library");
+  await page.getByRole("button", {name:/Library.*C1.*Basement/}).click();
+  const destination = page.locator(".campus-destination");
+  const place = await destination.locator("..").getAttribute("data-ada-place");
+  expect(place).toBeTruthy();
+  const url = page.url();
+  await page.getByRole("button", {name:"Expand campus map"}).click();
+  const expanded = page.getByRole("dialog", {name:"Expanded campus map"});
+  const launcher = page.getByRole("button", {name:"Ask Ada", exact:true});
+  await launcher.click();
+  await expect(page.locator("#ada-panel")).toHaveAttribute("data-view", "compact");
+  const composer = page.locator("#ada-message");
+  await expect(composer).toBeEnabled();
+  await composer.fill("How do I get here?");
+  await composer.press("Enter");
+  await expect(page.locator("#ada-panel")).toHaveAttribute("data-view", "full");
+  await expect(page.getByText("The Library is in C1.")).toBeVisible();
+  expect(turn()).toMatchObject({message:"How do I get here?", context:{page:"campus-map", place}});
+  const panel = page.locator("#ada-panel");
+  const closing = await panel.evaluate(node => {
+    const close = node.querySelector('[aria-label="Close Ada"]');
+    close.click();
+    close.click();
+    return node.isConnected && node.dataset.closing === "true";
+  });
+  expect(closing).toBe(true);
+  await expect(panel).toHaveCount(0);
+  await expect(launcher).toBeFocused();
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await launcher.click();
+  await expect(panel).toHaveAttribute("data-view", "compact");
+  await expect(composer).toBeEnabled();
+  const closed = await composer.evaluate(input => {
+    const panel = input.closest("#ada-panel");
+    input.dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true, cancelable:true}));
+    return !panel.isConnected;
+  });
+  expect(closed).toBe(true);
+  await expect(launcher).toBeFocused();
+  await expect(expanded).toBeVisible();
+  await expanded.getByRole("button", {name:"Back to directory"}).click();
+  await expect(page).toHaveURL(url);
+  await expect(search).toHaveValue("Library");
+  await expect(destination).toContainText("Library");
+  await page.getByRole("button", {name:"Clear selection"}).click();
+  await expect(destination).toHaveCount(0);
+});
+
+test("Ada direct and bookmarked URLs use the authenticated workspace and preserve the booking", async ({ page }) => {
+  const turn = await mockAda(page, "I’m checking the slots for this date.");
+  await page.goto(baseURL + "/ada");
+  await expect(page.getByRole("button", {name:"Ask Ada", exact:true})).toHaveCount(0);
+  await signIn(page, email, password);
+  await expect(page.locator("#ada-panel")).toHaveAttribute("data-view", "full");
+  const composer = page.locator("#ada-message");
+  await composer.fill("An unfinished question");
+  await page.getByRole("button", {name:"Where is the library?", exact:true}).click();
+  await expect.poll(turn).toMatchObject({message:"Where is the library?"});
+  await expect(composer).toHaveValue("An unfinished question");
+  await page.getByRole("button", {name:"Close Ada"}).click();
+  await expect(page).toHaveURL(/page=overview/);
+  await page.goto(baseURL + "/portal-studio/index.html?page=ada&from=space-reservations&role=coordinator&space=court-1006852334");
+  await expect(page.locator("#ada-panel")).toHaveAttribute("data-view", "full");
+  await expect(page).toHaveURL(/role=normalStudent/);
+  await page.getByRole("button", {name:"Close Ada"}).click();
+  await expect(page).toHaveURL(/page=space-reservations.*space=court-1006852334/);
+  await expect(page.getByRole("list", {name:"Hourly time slots"})).toBeVisible();
+  await expect(page.locator("#ada-panel")).toHaveCount(0);
+  const date = await page.getByLabel("Date", {exact:true}).inputValue();
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await page.getByRole("button", {name:"Ask Ada", exact:true}).click();
+  await expect(composer).toBeEnabled();
+  await composer.fill("Is this court free?");
+  await composer.press("Enter");
+  await expect(page.getByText("I’m checking the slots for this date.")).toBeVisible();
+  expect(turn()).toMatchObject({ context: { page: "space-reservations", space: "court-1006852334", date } });
+});
+
+test("Ada renders structured replies from streamed deltas and saved conversations", async ({ page }) => {
+  const question = "Where can I study today?";
+  const reply = [
+    "### Rooms available today",
+    "",
+    "| Room | Time (Cairo) | Availability |",
+    "| --- | --- | --- |",
+    "| **C1.301** | 10:00–11:00 | Available for individual study |",
+    "| **C1.302** | 11:00–12:00 | Available for group study |",
+    "",
+    "The library is on the basement level of C1. [View Library on the campus map](/?page=campus-map&place=library).",
+  ].join("\n");
+  const tableSplit = reply.indexOf("Time") + 2;
+  const linkSplit = reply.indexOf("campus map") + 6;
+  const deltas = [reply.slice(0, tableSplit), reply.slice(tableSplit, linkSplit), reply.slice(linkSplit)];
+  const savedReply = `${reply}\n\n- [Library website](https://www.guc.edu.eg/)\n- [Unsafe link](javascript:alert%281%29)\n- <b>Literal HTML</b>`;
+  const saved = Promise.withResolvers();
+  await page.route("**/api/ada/conversations", route => route.fulfill({
+    json: route.request().method() === "POST"
+      ? { _id: "assistant-test", mode: "confirm" }
+      : { available: true, conversations: [{ _id: "assistant-test", title: question }] },
+  }));
+  await page.route("**/api/ada/conversations/assistant-test", async route => {
+    await saved.promise;
+    await route.fulfill({
+      json: { mode: "confirm", busy: false, actions: [], messages: [
+        { role: "user", content: question },
+        { role: "assistant", content: savedReply, status: "done" },
+      ] },
+    });
+  });
+  await page.route("**/api/ada/conversations/assistant-test/turns", route => route.fulfill({
+    contentType: "application/x-ndjson",
+    body: [
+      ...deltas.map(text => ({ type: "delta", text })),
+      { type: "done", status: "done" },
+    ].map(event => JSON.stringify(event) + "\n").join(""),
+  }));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(baseURL + "/ada");
+  await signIn(page, email, password);
+  const composer = page.locator("#ada-message");
+  const panel = page.locator("#ada-panel");
+  await expect(composer).toBeEnabled();
+  await composer.fill(question);
+  await composer.press("Enter");
+
+  const table = panel.getByRole("table");
+  const assertReply = async () => {
+    await expect(panel.getByRole("heading", { name: "Rooms available today" })).toBeVisible();
+    await expect(table.getByRole("columnheader")).toHaveText(["Room", "Time (Cairo)", "Availability"]);
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await expect(table.getByRole("cell", { name: "Available for individual study" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "View Library on the campus map" })).toHaveAttribute("href", /page=campus-map&place=library$/);
+    const replyWidth = await panel.locator(".ada-message-text").evaluate(node => node.clientWidth);
+    expect(await table.evaluate(node => node.offsetWidth)).toBeLessThanOrEqual(replyWidth);
+    for (const container of [page.locator("html"), panel.locator(".ada-scroll")]) {
+      expect(await container.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  };
+  try {
+    await assertReply();
+  } finally {
+    saved.resolve();
+  }
+  const externalLink = panel.getByRole("link", { name: "Library website" });
+  await expect(externalLink).toHaveAttribute("href", "https://www.guc.edu.eg/");
+  await expect(externalLink).toHaveAttribute("rel", /\bnoopener\b/);
+  await expect(panel.getByText("Unsafe link")).toBeVisible();
+  await expect(panel.getByRole("link", { name: "Unsafe link" })).toHaveCount(0);
+  await expect(panel.getByText("<b>Literal HTML</b>", { exact: true })).toBeVisible();
+  await assertReply();
+
+  await page.reload();
+  await panel.getByRole("region", { name: "Ada conversation" }).getByRole("button", { name: "History", exact: true }).click();
+  await panel.getByRole("button", { name: question, exact: true }).click();
+  await assertReply();
+});
+
 test("Sidebar keeps lower navigation links in place across page changes and history", async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 300 });
   await page.goto(baseURL);
@@ -1341,4 +1520,106 @@ test("Req 122: group student workflows and open individual requests without expa
   await nav.getByRole("link", { name: "Pending work", exact: true }).click();
   await expect(page.locator(".workflow-record")).toHaveCount(3);
   expect(pendingLoads).toBeGreaterThan(loadsBeforeReturn);
+});
+
+test("Campus map opens directly, routes a scheduled tutorial and opens the exact court", async ({ page, context }) => {
+  const term = await auditTerm();
+  const admin = await User.findOne({ role: "administrator" });
+  const student = await auditAdvisingStudent({
+    email: "map.student@student.guc.edu.eg", fullName: "Campus Map Student", studentId: "46-00601",
+    passwordHash: await bcrypt.hash(password, 4),
+  });
+  const course = await Course.create({ code: "MAP601", name: "Campus Map Tutorial", creditHours: 3, courseType: "core" });
+  const offering = await CourseOffering.create({
+    course: course._id, term: term._id, isPublished: true, instructors: [{ fullName: "Map Instructor" }],
+    eligibleGroups: [{ major: "CS", semester: 5 }],
+    slots: [{ componentType: "tutorial", groupNumber: "T1", day: "Sunday", room: "B1.21", startMinute: 750, endMinute: 825, capacity: 20 }],
+  });
+  await StudentSchedule.create({
+    student: student._id, term: term._id, scheduleType: "advising", status: "processed", createdBy: admin._id,
+    courses: [{ course: course._id, courseOffering: offering._id, creditHoursSnapshot: 3,
+      slots: [{ componentType: "tutorial", courseOffering: offering._id, slotGroupId: offering.slots[0]._id }] }],
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(baseURL + "/portal-studio/index.html?page=campus-map");
+  await signIn(page, "map.student@student.guc.edu.eg", password);
+  const drawing = page.locator(".campus-drawing");
+  await expect(drawing).toBeVisible();
+  await page.clock.setFixedTime(new Date("2030-09-08T06:00:00Z"));
+  await page.reload();
+
+  await expect(drawing).toBeVisible();
+  await expect(page.locator(".campus-next")).toContainText("MAP601 · B1.21");
+  await expect(page.locator(".campus-next")).toContainText("Today at 12:30 Cairo time");
+  await page.getByRole("button", { name: "3D", exact: true }).click();
+  await expect(drawing).toHaveAttribute("data-perspective", "3D");
+  expect(await drawing.locator(".campus-wall").count()).toBeGreaterThan(20);
+  const previousView = await drawing.getAttribute("viewBox");
+  await page.getByRole("button", { name: "Rotate left" }).click();
+  await expect(drawing).not.toHaveAttribute("viewBox", previousView);
+
+  await page.getByRole("button", { name: "Directions to tutorial" }).click();
+  await expect(page.locator(".campus-destination")).toContainText("Floor unverified");
+  await page.getByLabel("Start from").selectOption("gate-1");
+  await expect(drawing.locator(".campus-route")).toBeVisible();
+  await expect(page.locator(".campus-route-result")).toContainText("mapped building entrance");
+
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 29.98438, longitude: 31.43988, accuracy: 8 });
+  await drawing.locator("..").getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByLabel("Start from")).toHaveValue("position");
+  await expect(drawing.locator(".campus-position")).toBeVisible();
+  await expect(drawing.locator(".campus-route")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const search = page.getByRole("searchbox", { name: "Find a room, place or TA" });
+  await search.fill("Abdullah Khodary");
+  await expect(page.getByRole("button", { name: /Abdullah Khodary.*B1\.322/i })).toBeInViewport();
+  await search.fill("Library");
+  await expect(page.getByRole("button", { name: /Library.*C1.*Basement/ })).toBeInViewport();
+  const expand = page.getByRole("button", { name: "Expand campus map" });
+  const expandedMap = page.getByRole("dialog", { name: "Expanded campus map" });
+  await expand.click();
+  await expect(expandedMap).toBeVisible();
+  await expect(expandedMap.getByRole("button", { name: "Back to directory" })).toBeFocused();
+  expect((await drawing.boundingBox()).height).toBeGreaterThan(640);
+  await expandedMap.getByRole("searchbox").fill("Library");
+  await expandedMap.getByRole("button", { name: /Library.*C1.*Basement/ }).click();
+  await expect(drawing.locator(".campus-marker")).toBeVisible();
+  await expect(expandedMap.getByRole("button", { name: /Library.*C1.*Basement/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(expandedMap).toHaveCount(0);
+  await expect(expand).toBeFocused();
+  await expect(page.locator(".campus-destination")).toContainText("Library");
+  await expand.click();
+  await expandedMap.getByRole("button", { name: "Back to directory" }).click();
+  await search.clear();
+  await page.getByRole("button", { name: "Clear selection" }).click();
+  await page.getByRole("button", { name: "Reset map view" }).click();
+  const mapAvailability = page.waitForResponse((response) => response.url().endsWith("/availability?space=court-1006852334") && response.ok());
+  await drawing.getByRole("button", { name: "Football Court", exact: true }).click();
+  expect((await (await mapAvailability).json()).space.id).toBe("court-1006852334");
+  await page.getByRole("link", { name: "Reserve this court" }).click();
+  await expect(page).toHaveURL(/space=court-1006852334/);
+  await expect(page.getByRole("list", { name: "Hourly time slots" })).toBeVisible();
+});
+
+test("Production portal loads the campus map on demand and removes its styles when leaving", async ({ page }) => {
+  const mapRequests = [];
+  page.on("request", (request) => {
+    if (/\/assets\/CampusMapPage-[^/]+\.js$/.test(request.url())) mapRequests.push(request.url());
+  });
+  await page.goto(baseURL + "/?page=space-reservations");
+  await signIn(page, "regression@guc.edu.eg", password);
+  await expect(page.getByRole("heading", { name: "Space reservations", exact: true })).toBeVisible();
+  expect(mapRequests).toHaveLength(0);
+  const nav = mainNavigation(page);
+  await nav.getByRole("link", { name: "Campus map" }).click();
+  await expect(page.locator(".campus-drawing")).toBeVisible();
+  expect(mapRequests).toHaveLength(1);
+  await expect(page.locator(".campus-page style")).toHaveCount(1);
+  await nav.getByRole("link", { name: "Space reservations" }).click();
+  await expect(page.getByRole("heading", { name: "Space reservations", exact: true })).toBeVisible();
+  await expect(page.locator(".campus-page style")).toHaveCount(0);
 });

@@ -20,6 +20,7 @@ export const USER_ROLES = [
   "advisor",
   "coordinator",
   "administrator",
+  "teachingAssistant",
 ];
 
 export const STUDENT_TYPES = ["normal", "advising"];

@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { StudentTermStanding } from '../models/academics.js';
 import { AcademicTerm } from '../models/catalogue.js';
+import { requireFreeTermReservationTimes, withRoomCalendar } from '../services/room-reservations.js';
 import { StudentProfile } from '../models/identity.js';
 import { ACADEMIC_STANDINGS } from '../models/shared.js';
 import { probationWarningsEnabled, sendProbationWarnings } from '../services/probation-warnings.js';
@@ -48,15 +49,26 @@ export const updateAcademicTerm = async (req, res) => {
     if (!Object.keys(req.body).length) return res.status(400).json({ message: 'Provide at least one field to update' });
 
     const identifier = id.trim();
-    const term = mongoose.isValidObjectId(identifier)
-      ? await AcademicTerm.findById(identifier)
-      : await AcademicTerm.findOne({ code: identifier });
+    const changesTeachingDates = Object.hasOwn(req.body, 'teachingStart') || Object.hasOwn(req.body, 'teachingEnd');
+    const update = async (session = null) => {
+      const query = mongoose.isValidObjectId(identifier)
+        ? AcademicTerm.findById(identifier)
+        : AcademicTerm.findOne({ code: identifier });
+      const term = await query.session(session);
+      if (!term) return null;
+      Object.assign(term, req.body);
+      if (changesTeachingDates) {
+        await term.validate();
+        await requireFreeTermReservationTimes(term, session);
+      }
+      await term.save({ session });
+      return term;
+    };
+    const term = changesTeachingDates ? await withRoomCalendar(update) : await update();
     if (!term) return res.status(404).json({ message: 'Academic term not found' });
-
-    Object.assign(term, req.body);
-    await term.save();
     res.json(term);
   } catch (error) {
+    if (error.roomReservationConflict) return res.status(409).json({ message: error.message });
     if (error.code === 11000) return res.status(409).json({ message: 'An academic term with this code or year and season already exists' });
     if (error.name === 'ValidationError' || error.name === 'CastError') {
       return res.status(400).json({ message: error.message });

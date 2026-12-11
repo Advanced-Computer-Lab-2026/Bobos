@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "./api.js";
 import { PreferencesPage, StudentRecordsPage } from "./components/BasicPages.jsx";
 import StudentDirectoryPage from "./components/StudentDirectoryPage.jsx";
@@ -10,7 +10,10 @@ import { GroupAssignmentsPage, StaffSchedulesPage, SwapManagement } from "./comp
 import { PendingWorkPage, ScheduleActivityPage } from "./components/B1Pages.jsx";
 import MandatoryRemovalDashboard from "./components/MandatoryRemovalDashboard.jsx";
 import ExtraHoursPage from "./components/ExtraHoursPage.jsx";
+import SpaceReservationsPage from "./components/SpaceReservationsPage.jsx";
 import GraduationReview, { StudentGraduation } from "./components/GraduationReview.jsx";
+
+const CampusMapPage = lazy(() => import("./components/CampusMapPage.jsx"));
 
 const notify = (tone, text) => document.querySelector("portal-action-feedback")?.show(tone, text);
 
@@ -18,6 +21,10 @@ const navGroups = (role) => {
   const student = ["normalStudent", "advisingStudent"].includes(role);
   const staff = ["advisor", "coordinator", "administrator"].includes(role);
   return [
+    { title: "Campus", items: [
+      { id: "campus-map", label: "Campus map" },
+      { id: "space-reservations", label: "Space reservations" },
+    ] },
     { title: "Home", items: [{ id: "overview", label: "Overview" }, { id: "notifications", label: "Notifications" }, ...(role === "coordinator" ? [{ id: "pending-work", label: "Pending work" }] : [])] },
     ...(student ? [{ title: "Student services", items: [
       ...(role === "advisingStudent" ? [{ id: "records", label: "Academic records" }] : []),
@@ -156,6 +163,10 @@ export default function App({ service }) {
 
   const workspaceContent = (
     <div className="page-content" id="workspace-content" tabIndex={-1}>
+      {activeScreen === "campus-map" && <Suspense fallback={<p role="status">Loading campus map…</p>}>
+        <CampusMapPage session={{ token, role: profile.role }} />
+      </Suspense>}
+      {activeScreen === "space-reservations" && <SpaceReservationsPage token={token} role={profile.role} />}
       {activeScreen === "records" && <StudentRecordsPage token={token} profile={profile} notify={report} />}
       {activeScreen === "preferences" && <PreferencesPage token={token} profile={profile} profileId={screenContext?.id || screenContext?._id || profile.studentProfileId} studentTarget={screenContext?._id ? screenContext : undefined} notify={report} onOpenDraftSchedule={(student, selectedTermId) => openScreen("student-schedules", { draftStudent: student, termId: selectedTermId })} />}
       {activeScreen === "directory" && <StudentDirectoryPage token={token} role={profile.role} notify={report} />}

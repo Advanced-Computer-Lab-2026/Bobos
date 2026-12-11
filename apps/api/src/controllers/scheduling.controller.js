@@ -475,7 +475,7 @@ async function sendSchedule(req, res, student, term) {
   if (resolved.error) return res.status(409).json({ message: resolved.error });
   const calendar = buildWeeklyCalendar(resolved.entries);
   return res.json({
-    term: termView(term),
+    term: { ...termView(term), teachingStartsAt: term.teachingStart, teachingEndsAt: term.teachingEnd },
     student: studentView(student),
     schedule: {
       _id: schedule._id,

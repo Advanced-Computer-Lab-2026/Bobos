@@ -4,9 +4,10 @@ globalThis.BobosPortalRoutes = (() => {
     'advising', 'directory', 'financial-records', 'group-assignments',
     'mandatory-removals', 'offerings', 'pending-work', 'preferences',
     'schedule-activity', 'schedule-swap', 'slot-changes', 'student-schedules',
+    'campus-map', 'space-reservations',
   ]);
   const directPages = new Set([
-    ...servicePages, 'overview', 'my-schedule', 'my-courses', 'calendar-sync',
+    ...servicePages, 'ada', 'overview', 'my-schedule', 'my-courses', 'calendar-sync',
     'extra-hours', 'graduation-plans', 'my-submitted-plans', 'copy-offerings',
     'login', 'forgot', 'reset', 'courses', 'terms', 'templates',
     'profile', 'notifications', 'records', 'my-advisor', 'course-detail', 'student-detail', 'draft-schedule', 'template-detail',
@@ -15,6 +16,7 @@ globalThis.BobosPortalRoutes = (() => {
     '/dev-login': 'login', '/coordinator/assign-groups': 'group-assignments',
     '/schedule': 'my-schedule', '/schedules': 'student-schedules',
     '/courses': 'courses', '/swap': 'schedule-swap',
+    '/ada': 'ada', '/campus-map': 'campus-map', '/space-reservations': 'space-reservations',
   };
 
   const aliases = {
@@ -33,6 +35,14 @@ globalThis.BobosPortalRoutes = (() => {
   function normalize(query) {
     const page = query.get('page');
     const screen = query.get('screen');
+    if (page === 'ada' || (!page && screen === 'ada')) {
+      const from = screenPage(query.get('from'), query.get('role'));
+      query.set('page', ['ada', 'academic-services', 'login', 'forgot', 'reset'].includes(from) ? 'overview' : from);
+      query.set('ada', '1');
+      query.delete('from');
+      query.delete('screen');
+      return;
+    }
     const alias = Object.hasOwn(aliases, page) ? aliases[page] : null;
     if (alias || page === 'my-advisor' || (!page && (screen === 'advisor-assignment' || screen === 'my-advisor'))) {
       query.set('page', alias || 'my-advisor');

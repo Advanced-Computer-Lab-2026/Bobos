@@ -23,11 +23,29 @@
   <link rel="stylesheet" href="coordinator.css?v=staff-schedule-coverage">
   <link rel="stylesheet" href="action-feedback.css?v=dock-colors-3">
   <link rel="stylesheet" href="quiet-calendar.css?v=3">
+  <link rel="stylesheet" href="ada.css">
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
   <div id="app"></div>
   <dialog id="dialog"></dialog>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <symbol id="ada-mark" viewBox="0 0 32 32">
+      <g stroke="currentColor" stroke-width="1.1" stroke-linejoin="round">
+        <path class="ada-mark-back" fill="var(--sand)" d="M11 5.5h15v20H11z"/>
+        <path class="ada-mark-middle" fill="var(--sage)" d="M8 7h15v20H8z"/>
+        <path fill="var(--paper)" d="M5.5 9h14.2L23 12.3v15.2H5.5z M19.7 9v3.3H23"/>
+      </g>
+      <path fill="currentColor" d="M14 18.4c-3.6.2-4.2-2.1-4.3-3.4 2-.1 4 .5 4.3 3.4Zm0 0c-.2-3.6 2.1-4.2 3.4-4.3.1 2-.5 4-3.4 4.3Zm0 0c3.6-.2 4.2 2.1 4.3 3.4-2 .1-4-.5-4.3-3.4Zm0 0c.2 3.6-2.1 4.2-3.4 4.3-.1-2 .5-4 3.4-4.3Z"/>
+    </symbol>
+  </svg>
+  <div id="ada-layer" slot="ada">
+    <button id="ada-launcher" data-ada-launcher type="button" aria-label="Ask Ada" aria-controls="ada-panel" aria-expanded="false" hidden>
+      <span>Ask Ada</span>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#ada-mark"/></svg>
+    </button>
+    <button id="ada-selection" data-ada-selection type="button" hidden>Ask Ada</button>
+  </div>
   <portal-action-feedback></portal-action-feedback>
   <script src="action-feedback.js?v=dock-colors-3"></script>
   <script src="quiet-calendar.js?v=3"></script>
