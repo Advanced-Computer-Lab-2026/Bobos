@@ -1,0 +1,201 @@
+.exam-voting,
+.exam-vote-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.exam-vote-header,
+.exam-vote-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.exam-vote-header h1,
+.exam-vote-header p,
+.exam-vote-card .panel-heading p {
+  margin: 0;
+}
+
+.exam-vote-header p,
+.exam-vote-card .panel-heading p {
+  margin-top: .35rem;
+  color: var(--muted);
+}
+
+.exam-vote-form > button,
+.exam-vote-filter {
+  justify-self: start;
+}
+
+.exam-vote-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .75rem;
+}
+
+.exam-vote-options {
+  min-width: 0;
+  margin: 0;
+  padding: .65rem 0;
+  border: 0;
+}
+
+.exam-vote-options legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.exam-vote-actions {
+  justify-content: flex-start;
+  margin-top: .75rem;
+}
+
+.academic-services-embedded .exam-voting {
+  max-inline-size: 76rem;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+.academic-services-embedded .exam-voting .exam-vote-card {
+  min-width: 0;
+  padding: clamp(.85rem, 2.5vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+}
+.exam-vote-card .panel-heading > div { min-width: 0; }
+.exam-vote-card .panel-heading h2 { overflow-wrap: anywhere; }
+.exam-vote-course-title { display: flex; align-items: flex-start; gap: .75rem; }
+.exam-vote-course-title > div { min-width: 0; }
+.exam-vote-course-title h2 { min-width: 0; margin: 0; }
+.exam-vote-course-title .offering-course-emblem { flex: none; width: 48px; height: 48px; }
+.exam-vote-course-title .offering-course-emblem :is(img, svg) { width: 32px; height: 32px; }
+.exam-vote-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.exam-vote-table { width: 100%; border-collapse: collapse; text-align: start; }
+.academic-services-embedded .exam-voting .exam-vote-table :is(th, td) {
+  padding: .85rem clamp(.65rem, 2vw, 1.2rem);
+  text-align: start;
+  line-height: 1.45;
+  vertical-align: middle;
+}
+.academic-services-embedded .exam-voting .exam-vote-table :is(th, td):first-child {
+  padding-inline-start: clamp(.65rem, 2vw, 1.2rem);
+}
+.academic-services-embedded .exam-voting .exam-vote-table :is(th, td):last-child {
+  padding-inline-end: clamp(.65rem, 2vw, 1.2rem);
+}
+.exam-vote-table thead { background: color-mix(in srgb, #a6c8e6 16%, var(--paper)); }
+.exam-vote-table thead th { font-size: .8rem; }
+.exam-vote-table tbody th { font-weight: 600; }
+.exam-vote-table tbody tr { border-top: 1px solid var(--line); }
+.exam-vote-table tbody tr[data-highlight] { background: color-mix(in srgb, #a7c3bc 20%, var(--paper)); }
+.exam-vote-table small { display: block; margin-block-start: .15rem; color: var(--muted); font-weight: 400; }
+.exam-vote-table label { cursor: pointer; }
+.exam-vote-table input[type="radio"] { width: 1.1rem; height: 1.1rem; margin: 0; }
+.academic-services-embedded .exam-voting .exam-vote-table .exam-vote-pick { width: 1%; text-align: center; }
+.academic-services-embedded .exam-voting .exam-vote-table .exam-vote-tally {
+  width: clamp(5rem, 22%, 10rem);
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.exam-vote-tally progress {
+  display: block;
+  width: min(100%, 6rem);
+  height: 4px;
+  margin-block-start: .4rem;
+  margin-inline-start: auto;
+  appearance: none;
+}
+.exam-vote-tally progress::-webkit-progress-bar { background: var(--line); border-radius: 4px; }
+.exam-vote-tally progress::-webkit-progress-value { background: #72948c; border-radius: 4px; }
+.exam-vote-confirmed {
+  display: inline-block;
+  margin-block-start: .35rem;
+  padding: .15rem .5rem;
+  border-radius: 5px;
+  background: color-mix(in srgb, #a7c3bc 32%, var(--paper));
+  font-size: .75rem;
+}
+.exam-vote-summary { display: flex; flex-wrap: wrap; gap: .75rem 2rem; margin: .75rem 0; }
+.exam-vote-summary dt, .exam-vote-help { color: var(--muted); font-size: .85rem; }
+.exam-vote-summary dd { margin: .2rem 0 0; font-weight: 600; }
+.exam-vote-deadline dd { color: #dfa196; }
+.service-surface[data-theme="light"] .exam-vote-deadline dd { color: #99433a; }
+
+.exam-vote-status {
+  border: 1px solid var(--line);
+  padding: .35rem .6rem;
+  border-radius: 6px;
+}
+.exam-vote-status[data-status="open"] {
+  background: color-mix(in srgb, #a6c8e6 18%, var(--paper));
+}
+.exam-vote-status[data-status="published"] {
+  background: color-mix(in srgb, #a7c3bc 20%, var(--paper));
+}
+.exam-vote-receipt {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: .8rem;
+  padding: .65rem .85rem;
+  border: 1px solid color-mix(in srgb, #7295b4 34%, var(--line));
+  border-radius: 9px;
+  background: color-mix(in srgb, #a6c8e6 12%, var(--paper));
+}
+.exam-vote-receipt svg { flex: none; }
+.exam-vote-receipt strong { font-size: .9rem; }
+
+.exam-vote-card > button,
+.exam-vote-card > .exam-vote-form {
+  margin-top: .75rem;
+}
+
+.exam-vote-result {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: .95rem;
+  padding: .7rem .95rem .7rem .75rem;
+  border: 1px solid color-mix(in srgb, #72948c 38%, var(--line));
+  border-radius: 11px;
+  background: color-mix(in srgb, #a7c3bc 11%, var(--paper));
+}
+.exam-vote-result-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #a7c3bc;
+  color: #172824;
+}
+.exam-vote-result-label, .exam-vote-result-day {
+  display: block;
+  color: var(--muted);
+  font-size: .78rem;
+  line-height: 1.35;
+}
+.exam-vote-result time { display: block; font: 600 clamp(1rem, 2vw, 1.25rem)/1.35 Styrene, system-ui, sans-serif; }
+.exam-vote-date-history summary { width: fit-content; padding-block: .35rem; color: var(--muted); cursor: pointer; }
+.exam-vote-date-history summary:hover, .exam-vote-date-history summary:focus-visible { color: var(--ink); }
+.exam-vote-date-history[open] summary { margin-block-end: .5rem; }
+
+@media (max-width: 480px) {
+  .exam-vote-card .panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

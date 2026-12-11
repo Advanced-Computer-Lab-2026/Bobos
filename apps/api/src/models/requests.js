@@ -21,6 +21,8 @@ const wholeScheduleSwapSchema = withTimestamps({
     },
   },
   courseCodesSnapshot: { type: [String], required: true },
+  smartSwitch: { type: Boolean, default: false },
+  chainLength: { type: Number, default: null, min: 2 },
   status: { type: String, required: true, enum: ["open", "completed", "withdrawn", "expired"], default: "open" },
   completedWith: ref("StudentProfile", { default: null }),
   completedFromGroup: { type: String, trim: true, default: null },
@@ -34,6 +36,7 @@ wholeScheduleSwapSchema.index(
   { name: "one_open_swap_per_student", unique: true, partialFilterExpression: { status: "open" } },
 );
 wholeScheduleSwapSchema.index({ term: 1, status: 1, createdAt: -1 });
+wholeScheduleSwapSchema.index({ smartSwitch: 1, status: 1, term: 1, createdAt: 1, _id: 1 });
 
 export const WholeScheduleSwapRequest = registerModel("WholeScheduleSwapRequest", wholeScheduleSwapSchema);
 

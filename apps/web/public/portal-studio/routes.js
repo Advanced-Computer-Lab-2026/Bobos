@@ -1,7 +1,7 @@
 /* Shared by Portal, the site entry, and older workspace bookmarks. */
 globalThis.BobosPortalRoutes = (() => {
   const servicePages = new Set([
-    'advising', 'directory', 'financial-records', 'group-assignments',
+    'advising', 'directory', 'exam-voting', 'financial-records', 'group-assignments',
     'mandatory-removals', 'offerings', 'pending-work', 'preferences',
     'schedule-activity', 'schedule-swap', 'slot-changes', 'student-schedules',
     'campus-map', 'space-reservations',

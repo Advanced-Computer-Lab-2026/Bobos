@@ -14,6 +14,7 @@ import { AcademicTerm, Course, CourseOffering } from "../../apps/api/src/models/
 import { Notification, ScheduleActivity } from "../../apps/api/src/models/communications.js";
 import { StudentProfile, User } from "../../apps/api/src/models/identity.js";
 import { ExtraHoursRequest, GraduationPlan, MandatoryCourseRemovalRequest } from "../../apps/api/src/models/requests.js";
+import { ExamDateBallot, ExamDatePoll } from "../../apps/api/src/models/exam-voting.js";
 
 let database, server, smtp, baseURL, regressionStudent;
 const messages = [];
@@ -262,6 +263,95 @@ test("Ada renders structured replies from streamed deltas and saved conversation
   await panel.getByRole("region", { name: "Ada conversation" }).getByRole("button", { name: "History", exact: true }).click();
   await panel.getByRole("button", { name: question, exact: true }).click();
   await assertReply();
+});
+
+test("Exam date voting lets a coordinator open and publish a poll and a student vote", async ({ page, browser }) => {
+  const cairo = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: "Africa/Cairo" });
+  const day = offset => cairo.format(new Date(Date.now() + offset * 86_400_000));
+  const term = await AcademicTerm.create({
+    code: "VOTE", academicYear: "2098/2099", season: "winter", isActive: true,
+    termStart: day(0), termEnd: day(6), teachingStart: day(0), teachingEnd: day(1),
+    registrationStart: day(0), registrationEnd: day(0),
+    advisingDeadline: day(0), wholeScheduleSwapDeadline: day(0),
+  });
+  const course = await Course.create({ code: "VOTE101", name: "Voting Algorithms", creditHours: 3, courseType: "core" });
+  const offering = await CourseOffering.create({
+    term: term._id, course: course._id, isPublished: true,
+    instructors: [{ fullName: "Test Instructor" }], eligibleGroups: [{ major: "CS", semester: 5 }],
+    slots: [{ componentType: "lecture", groupNumber: "1", day: "Sunday", startMinute: 540, endMinute: 630, room: "R1", capacity: 100 }],
+  });
+  const schedule = await StudentSchedule.create({
+    student: regressionStudent._id, term: term._id, scheduleType: "normal", status: "processed",
+    createdBy: regressionStudent.user,
+    courses: [{ course: course._id, courseOffering: offering._id, creditHoursSnapshot: 3 }],
+  });
+  const coordinator = await User.create({
+    role: "coordinator", email: "exam-review@guc.edu.eg", fullName: "Exam Coordinator",
+    passwordHash: await bcrypt.hash(password, 4),
+  });
+  const staff = await browser.newPage();
+  try {
+    await staff.goto(baseURL);
+    await signIn(staff, coordinator.email, password);
+    await staff.getByRole("link", { name: "Exam date voting" }).click();
+    await staff.getByRole("button", { name: "Create poll" }).click();
+    await staff.getByLabel("Course offering").selectOption(offering.id);
+    const editor = staff.locator("form.exam-vote-form");
+    await editor.getByRole("combobox", { name: "Exam type" }).selectOption("final");
+    await editor.locator('input[name="closesOn"]').fill(day(1));
+    await editor.locator('input[name="date"]').nth(0).fill(day(3));
+    await editor.locator('input[name="date"]').nth(1).fill(day(4));
+    await staff.getByRole("button", { name: "Open voting" }).click();
+    await expect(staff.getByText("Poll opened.")).toBeVisible();
+
+    await page.goto(baseURL);
+    await signIn(page, email, password);
+    await page.getByRole("link", { name: "Exam date voting" }).click();
+    await expect(page.getByRole("heading", { name: "Exam date voting" })).toBeVisible();
+    const proposedDates = page.getByRole("table", { name: "Proposed dates for VOTE101" });
+    await expect(proposedDates.getByRole("row")).toHaveCount(3);
+    await expect(proposedDates.getByRole("columnheader", { name: "Votes" })).toHaveCount(0);
+    await page.getByRole("radio").first().check();
+    await page.getByRole("button", { name: "Submit vote" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Vote recorded" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("status").filter({ hasText: "Vote recorded" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Submit vote" })).toHaveCount(0);
+    await page.getByLabel("Exam type").selectOption("midterm");
+    await expect(page.getByText("No polls to show for this exam type.")).toBeVisible();
+
+    await ExamDatePoll.updateOne({ offering: offering._id }, { $set: { closesOn: day(-1) } });
+    await staff.reload();
+    await staff.getByRole("radio").first().check();
+    await staff.getByRole("button", { name: "Publish result" }).click();
+    await expect(staff.getByText("Exam date published.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Result published", { exact: true })).toBeVisible();
+    await expect(page.getByText("Confirmed exam date", { exact: true })).toBeVisible();
+    await expect(proposedDates).toBeHidden();
+    await page.getByText("View all proposed dates", { exact: true }).click();
+    await expect(proposedDates.getByRole("columnheader", { name: "Votes" })).toHaveCount(0);
+    await expect(proposedDates.getByText("Confirmed", { exact: true })).toBeVisible();
+    await expect(staff.getByRole("table", { name: "Proposed dates for VOTE101" }).getByText("1 vote", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const tableFits = await proposedDates.evaluate(table => {
+      const first = getComputedStyle(table.querySelector("thead th"));
+      const last = getComputedStyle(table.querySelector("thead th:last-child"));
+      return Number.parseFloat(first.paddingInlineStart) >= 8 &&
+        Number.parseFloat(last.paddingInlineEnd) >= 8 &&
+        table.getBoundingClientRect().width <= table.parentElement.clientWidth + 1;
+    });
+    expect(tableFits).toBe(true);
+  } finally {
+    await staff.close();
+    const polls = await ExamDatePoll.find({ offering: offering._id }).select("_id").lean();
+    await ExamDateBallot.deleteMany({ poll: { $in: polls.map(poll => poll._id) } });
+    await Promise.all([
+      ExamDatePoll.deleteMany({ offering: offering._id }), StudentSchedule.deleteOne({ _id: schedule._id }),
+      CourseOffering.deleteOne({ _id: offering._id }), Course.deleteOne({ _id: course._id }),
+      AcademicTerm.deleteOne({ _id: term._id }), User.deleteOne({ _id: coordinator._id }),
+    ]);
+  }
 });
 
 test("Sidebar keeps lower navigation links in place across page changes and history", async ({ page }) => {

@@ -233,6 +233,9 @@ With the local command above, `curl -fsS http://127.0.0.1:18182/v1/models` shoul
 Ada can read the campus map, availability, academic terms, courses, profile, and notifications in any signed-in role. Other records follow the Portal role, including class schedules, swaps, advising assignments, published offerings, preferences, academic history, graduation status, and request inboxes. Tool results can carry into follow-up messages so Ada can refer to a slot or request it just found.
 
 Run the controlled provider integration checks with `node --test apps/api/src/routes/ada.integration.test.js`. The tests use an isolated database and exercise the actual Portal routes without requiring a model download.
+### Smart switch evaluation
+
+Run `npm run demo:smart-swaps` for an isolated Portal with eleven student accounts and two pre-queued three-student chains. See [Smart schedule switching](docs/smart-schedule-switching.md) for credentials and expected group changes.
 
 ### Deployment configuration
 

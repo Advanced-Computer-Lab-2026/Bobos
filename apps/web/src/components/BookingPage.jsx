@@ -18,7 +18,7 @@ const kindNames = { room: "Room", court: "Court" };
 const slotStates = { free: "Free", yours: "Yours", taken: "Booked", passed: "Passed", class: "Teaching" };
 const startTime = (label) => String(label || "").split("–")[0];
 
-function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date }) {
+function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date, focused }) {
   const total = space.slots.length;
   const facts = [
     kindNames[space.kind],
@@ -36,7 +36,7 @@ function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date })
       </span>
     </div>
     <p className="space-card-meta">{facts}</p>
-    {space.isClosed ? <p className="space-card-closed">{space.closedNote}</p> : <ul className="space-slots" aria-label={`${space.name} hours`}>
+    {space.isClosed ? <p className="space-card-closed">{space.closedNote}</p> : <ul className="space-slots" aria-label={focused ? "Hourly time slots" : `${space.name} hours`}>
       {space.slots.map((slot) => {
         const isSelected = selected?.spaceId === String(space.id) && selected?.startMinute === slot.startMinute;
         const unavailable = slot.state !== "free";
@@ -258,7 +258,7 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
     {currentGrid && spaces.length === 0 && <p className="panel">No spaces match that filter.</p>}
     <div className="space-register">
       {spaces.map((space) => <SpaceRow key={space.id} space={space} selected={selected} onSelect={chooseSlot}
-        onClear={() => setSelected(null)} onReserve={reserve} busy={busy || loading} date={date} />)}
+        onClear={() => setSelected(null)} onReserve={reserve} busy={busy || loading} date={date} focused={space === focus} />)}
     </div>
 
     <section className="space-reservations" aria-labelledby="space-reservations-title" ref={reservationsSection}>

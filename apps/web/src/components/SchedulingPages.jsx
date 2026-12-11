@@ -202,12 +202,15 @@ function SwapCairoTime({ value, showZone = false }) {
   return <time dateTime={value}><span>{swapDate.format(date)}</span><small>{swapTime.format(date)}{showZone && " · Cairo time"}</small></time>;
 }
 
-function SwapTimetable({ week, daysOff, title, compact = true }) {
+function SwapTimetable({ week, daysOff, title, compact = true, iconOnly = false }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   return <div className="swap-timetable">
-    <button className="swap-timetable-toggle" data-no-control-ink type="button" aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>
-      <span>{title}</span>
+    <button className={`swap-timetable-toggle${iconOnly ? " swap-timetable-icon" : ""}`} data-no-control-ink type="button"
+      aria-label={iconOnly ? `${expanded ? "Hide" : "View"} ${title}` : undefined}
+      title={iconOnly ? `${expanded ? "Hide" : "View"} ${title}` : undefined}
+      aria-expanded={expanded} aria-controls={id} onClick={() => setExpanded(value => !value)}>
+      {!iconOnly && <span>{title}</span>}
       <span className="swap-timetable-toggle-mark" aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M4 10h12" />{!expanded && <path d="M10 4v12" />}</svg></span>
     </button>
     <div className="swap-timetable-preview" id={id} hidden={!expanded}>
@@ -229,7 +232,8 @@ export function SwapManagement({ token }) {
   const [data, setData] = useState(null);
   const [mine, setMine] = useState([]);
   const [open, setOpen] = useState([]);
-  const [selected, setSelected] = useState([]);
+  const [requestedGroups, setRequestedGroups] = useState([]);
+  const [smartSwitch, setSmartSwitch] = useState(true);
   const [confirm, setConfirm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -238,6 +242,9 @@ export function SwapManagement({ token }) {
   const [loadErrors, setLoadErrors] = useState({});
   const currentGroup = data?.currentGroup;
   const destinationGroups = data?.eligibleGroups ?? [];
+  const primaryGroup = requestedGroups[0] ?? "";
+  const destinationError = primaryGroup && !destinationGroups.some(group => group.studyGroup === primaryGroup)
+    ? "The selected group is no longer eligible. Choose another group." : "";
   const deadline = data?.term?.swapDeadline;
   const deadlinePassed = !deadline || new Date(deadline).getTime() <= Date.now();
   const active = mine.find(request => request.role !== "accepter" && request.status === "open");
@@ -260,9 +267,7 @@ export function SwapManagement({ token }) {
     ]);
     if (signal?.aborted) return;
     const scheduleData = scheduleResult.status === "fulfilled" ? scheduleResult.value : null;
-    const eligibleGroups = new Set(scheduleData?.eligibleGroups?.map(group => group.studyGroup));
     setData(scheduleData);
-    setSelected(previous => previous.filter(group => eligibleGroups.has(group)));
     setMine(historyResult.status === "fulfilled" ? historyResult.value.requests || [] : []);
     setOpen(openResult.status === "fulfilled" ? openResult.value.requests || [] : []);
     setLoadErrors({
@@ -278,6 +283,15 @@ export function SwapManagement({ token }) {
     return () => controller.abort();
   }, [refresh]);
 
+  useEffect(() => {
+    if (!active?.smartSwitch || busy || confirm || notice) return;
+    const controller = new AbortController();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh(controller.signal);
+    }, 15000);
+    return () => { clearInterval(timer); controller.abort(); };
+  }, [active?._id, active?.smartSwitch, busy, confirm, notice, refresh]);
+
   async function perform(path, body) {
     if (busy || loading) return;
     setBusy(true);
@@ -288,15 +302,20 @@ export function SwapManagement({ token }) {
     const toGroup = confirm?.request?.currentGroup;
     const requestedGroups = [...(body?.desiredGroups || confirm?.request?.desiredGroups || [])];
     try {
-      await api(path, { token, method: "POST", body });
-      setNotice(action === "complete"
+      const result = await api(path, { token, method: "POST", body });
+      const smartCompleted = result.request?.smartSwitch && result.request.status === "completed";
+      setNotice(action === "withdraw" ? null : smartCompleted
+        ? { action: "complete", title: "Your smart switch is complete", fromGroup, toGroup: result.request.toGroup,
+          message: `You’re now in ${swapGroup(result.request.toGroup)} through a ${result.request.chainLength}-student chain.`,
+          detail: "Every student in the chain received a requested group. Your registered courses stay the same." }
+        : action === "complete"
         ? { action, title: "Your schedules have been swapped", fromGroup, toGroup,
           message: `You’re now in ${swapGroup(toGroup)}. The other student has moved to ${swapGroup(fromGroup)}.`,
           detail: "You exchanged all lecture, tutorial and lab times. Your registered courses stay the same." }
-        : action === "withdraw"
-          ? { action, title: "Swap request withdrawn", message: `Your request for ${swapGroups(requestedGroups)} is closed.`, detail: `You’re still in ${swapGroup(fromGroup)}. You can send another request before the swap deadline.` }
-          : { action, title: "Your swap request has been sent", message: `You’ve requested ${swapGroups(requestedGroups)}.`, detail: `You’ll stay in ${swapGroup(fromGroup)} until an eligible student completes the exchange.` });
-      setSelected([]);
+        : { action, title: body?.smartSwitch ? "You’re in the smart switch queue" : "Your swap request has been sent", message: `You’ve requested ${swapGroups(requestedGroups)}.`, detail: body?.smartSwitch
+            ? `We’ll automatically find a direct exchange or a chain of students. You’ll stay in ${swapGroup(fromGroup)} until a complete chain reaches one of your selected groups. Matching continues until you withdraw or the deadline passes, even when you close this page.`
+            : `You’ll stay in ${swapGroup(fromGroup)} until an eligible student completes the exchange.` });
+      setRequestedGroups([]);
       setConfirm(null);
       await refresh();
     } catch (err) {
@@ -307,9 +326,6 @@ export function SwapManagement({ token }) {
     }
   }
 
-  function toggle(group) {
-    setSelected(previous => previous.includes(group) ? previous.filter(item => item !== group) : [...previous, group]);
-  }
 
   function openConfirmation(action, request) {
     setError("");
@@ -327,8 +343,9 @@ export function SwapManagement({ token }) {
   }
 
   function submitRequest() {
+    if (submissionDisabled || destinationError || !requestedGroups.length) return;
     const query = data?.term?._id ? `?termId=${encodeURIComponent(data.term._id)}` : "";
-    void perform(`/api/swaps/requests${query}`, { desiredGroups: selected });
+    void perform(`/api/swaps/requests${query}`, { desiredGroups: requestedGroups, smartSwitch });
   }
 
   return <div className="page-stack scheduling-page student-swap-page" aria-busy={loading}>
@@ -364,30 +381,65 @@ export function SwapManagement({ token }) {
           <h2 id="swap-destinations-heading" ref={destinationsRef} tabIndex={-1}>Destination groups</h2>
           {destinationGroups.length > 0 && <span>{destinationGroups.length} matching {destinationGroups.length === 1 ? "group" : "groups"}</span>}
         </header>
-        {destinationGroups.length > 0 && <p className="swap-section-description">A student in any group you select can accept your request.</p>}
+        {canSelect && destinationGroups.length > 0 && <form className="swap-destination-form" onSubmit={event => { event.preventDefault(); submitRequest(); }}>
+          <div className="swap-destination-field">
+            <label htmlFor="swap-destination-input">Desired group</label>
+            <select id="swap-destination-input" value={primaryGroup} disabled={submissionDisabled}
+              aria-invalid={Boolean(destinationError)} aria-describedby="swap-destination-hint"
+              onChange={event => setRequestedGroups(event.target.value ? [event.target.value] : [])}>
+              <option value="">Choose a group</option>
+              {destinationGroups.map(group => <option key={group.templateId} value={group.studyGroup}>{swapGroup(group.studyGroup)}</option>)}
+            </select>
+            <p id="swap-destination-hint" aria-live="polite">{destinationError || (requestedGroups.length
+              ? `Requesting ${swapGroups(requestedGroups)}`
+              : "Compare group timetables below before choosing.")}</p>
+          </div>
+          <div className="swap-smart-choice">
+            <span className="swap-smart-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3.5" y="5" width="25" height="17" rx="3" />
+                <path d="M16 22v5m-6 0h12M9 12l3 2.5L9 17m7 0h6" />
+              </svg>
+            </span>
+            <div>
+            <label><input type="checkbox" checked={smartSwitch} disabled={submissionDisabled} onChange={event => setSmartSwitch(event.target.checked)} aria-describedby="smart-switch-description" /> Smart switch</label>
+            <p id="smart-switch-description">{smartSwitch
+              ? "Automatically find a direct swap or a chain. Keep your current timetable until a match is ready."
+              : "Another student can accept your request for a direct exchange."}</p>
+            </div>
+          </div>
+          <button className="primary-button" type="submit" disabled={submissionDisabled || !requestedGroups.length || Boolean(destinationError)}>
+            {busy && !confirm && !notice ? "Sending request…" : "Submit swap request"}
+          </button>
+        </form>}
+        {destinationGroups.length > 0 && <p className="swap-section-description">Press + next to a group to see its weekly timetable, including tutorials and labs.</p>}
         {active && <div className="swap-request-notice">
-          <p>Your request for {swapGroups(active.desiredGroups)} is open{active.term?.code ? ` in ${active.term.code}` : ""}. Withdraw it before making a different request.</p>
+          {active.smartSwitch ? <div className="swap-queue-status" role="status">
+            <span className="swap-waiting-indicator"><span className="swap-button-spinner" aria-hidden="true" />Waiting for chain</span>
+            <p>Looking for a swap to {swapGroups(active.desiredGroups)}{active.term?.code ? ` in ${active.term.code}` : ""}. You keep your current schedule while matching runs in the background.</p>
+          </div> : <p role="status">Your request is open for {swapGroups(active.desiredGroups)}{active.term?.code ? ` in ${active.term.code}` : ""}. Withdraw it before making a different request.</p>}
           <button className="outline-button" type="button" onClick={() => goToHeading(historyRef)}>View my request</button>
         </div>}
         {deadlinePassed && <Feedback tone="warning">{deadline ? "The swap deadline has passed." : "Swaps will open when a deadline is set."}</Feedback>}
         {destinationGroups.length ? <div className="swap-register">
           <ul className="swap-options">
             {destinationGroups.map(group => {
-              const isSelected = selected.includes(group.studyGroup);
+              const isSelected = requestedGroups.includes(group.studyGroup);
               const seats = group.minRemainingCapacity;
               return <li className={`swap-option${isSelected ? " is-selected" : ""}`} key={group.templateId}>
-                <label className="swap-option-heading">
-                  <input type="checkbox" aria-label={`Select ${swapGroup(group.studyGroup)}`} checked={isSelected} disabled={submissionDisabled} onChange={() => toggle(group.studyGroup)} />
+                <div className="swap-option-heading">
+                  <span className="swap-group-calendar" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                      <rect x="4" y="5" width="16" height="15" rx="3" />
+                      <path d="M8 3.5v4m8-4v4M4 10h16M8 14h2m4 0h2m-8 3h2" />
+                    </svg>
+                  </span>
                   <span><strong>{swapGroup(group.studyGroup)}</strong><small>{group.courseCodes.length} {group.courseCodes.length === 1 ? "course" : "courses"} · {group.totalCreditHours} credits · {seats == null ? "Capacity unavailable" : `${seats} ${seats === 1 ? "seat" : "seats"} available`}</small></span>
-                </label>
-                <SwapTimetable title={`${swapGroup(group.studyGroup)} teaching week`} week={group.week} daysOff={group.daysOff} />
+                </div>
+                <SwapTimetable title={`${swapGroup(group.studyGroup)} schedule`} week={group.week} daysOff={group.daysOff} iconOnly />
               </li>;
             })}
           </ul>
-          {canSelect && <div className="swap-register-footer">
-            <p className="swap-selection-summary" role="status">{selected.length ? <><strong>{selected.length} {selected.length === 1 ? "group" : "groups"} selected</strong><span>{swapGroups(selected)}</span></> : "Select one or more groups"}</p>
-            <button className="primary-button" type="button" aria-busy={busy && !confirm && !notice} disabled={submissionDisabled || !selected.length} onClick={submitRequest}>{busy && !confirm && !notice ? <><span className="swap-button-spinner" aria-hidden="true" />Sending request…</> : "Submit swap request"}</button>
-          </div>}
         </div> : <SwapEmpty title="No matching groups yet">Eligible groups appear here when a published timetable has exactly your registered courses.</SwapEmpty>}
         {error && !confirm && <Feedback tone="error">{error}</Feedback>}
       </section>
@@ -422,12 +474,14 @@ export function SwapManagement({ token }) {
               const status = swapStatuses[request.status];
               const lastActivity = request.completedAt || request.withdrawnAt || request.createdAt;
               return <tr key={request._id}>
-                <th scope="row"><strong>{request.term?.code || termLabel(request.term)}</strong><small>{isRequester ? "Request sent" : "Exchange accepted"}</small></th>
+                <th scope="row"><strong>{request.term?.code || termLabel(request.term)}</strong><small>{request.smartSwitch ? (request.chainLength ? `${request.chainLength}-student smart chain` : "Smart switch") : isRequester ? "Request sent" : "Exchange accepted"}</small></th>
                 <td><div className="swap-history-movement"><span>{swapGroup(request.fromGroup ?? (isRequester ? request.currentGroup : null))}</span>{request.toGroup ? <><span aria-label="to">→</span><strong>{swapGroup(request.toGroup)}</strong></> : <small>No group change</small>}</div></td>
                 <td><div className="swap-history-groups">{request.desiredGroups?.length ? request.desiredGroups.map(group => <span key={group}>{swapGroup(group)}</span>) : "—"}</div></td>
-                <td><span className={`status-pill ${status?.tone || "muted"}`}>{status?.label || "—"}</span></td>
+                <td>{request.smartSwitch && request.status === "open"
+                  ? <span className="swap-waiting-indicator"><span className="swap-button-spinner" aria-hidden="true" />Waiting for chain</span>
+                  : <span className={`status-pill ${status?.tone || "muted"}`}>{status?.label || "—"}</span>}</td>
                 <td>{lastActivity ? <SwapCairoTime value={lastActivity} /> : "—"}</td>
-                <td>{isRequester && request.status === "open" ? <button className="outline-button small-button" type="button" disabled={busy || loading} onClick={() => openConfirmation("withdraw", request)}>Withdraw</button> : <span className="swap-history-closed">Closed</span>}</td>
+                <td>{isRequester && request.status === "open" ? <button className="primary-button small-button destructive-action" type="button" disabled={busy || loading} onClick={() => openConfirmation("withdraw", request)}>Withdraw</button> : <span className="swap-history-closed">Closed</span>}</td>
               </tr>;
             })}</tbody>
           </table>
