@@ -59,8 +59,8 @@ async function signIn(page, email) {
 }
 
 async function openBooking(page) {
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Space booking" }).click();
-  await expect(page.getByRole("heading", { name: "Space booking", level: 1 })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Space reservations" }).click();
+  await expect(page.getByRole("heading", { name: "Space reservations", level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reserve slot" }).or(page.locator(".space-booking-hint"))).toBeVisible();
 }
 

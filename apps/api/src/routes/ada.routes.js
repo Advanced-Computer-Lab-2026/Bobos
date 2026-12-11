@@ -212,7 +212,7 @@ adaRouter.post("/conversations/:id/turns", authorizedTurnLimit, async (req, res)
 
   try {
     if (studyRoomHelp.test(message)) {
-      content = "Open Space reservations under Campus in the Portal. Choose a study room from the Space menu.\n\nSelect a date, then choose Reserve next to an available time.";
+      content = "Open Space reservations under Campus in the Portal. Choose Rooms to show the study rooms.\n\nSelect a date and a free hour, then choose Reserve slot.";
       send({ type: "delta", text: content });
       return;
     }

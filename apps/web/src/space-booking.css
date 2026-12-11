@@ -143,7 +143,8 @@
   cursor: default;
 }
 .space-slot[data-state="yours"] .space-slot-state { color: inherit; }
-.space-slot[data-state="taken"] {
+.space-slot[data-state="taken"],
+.space-slot[data-state="class"] {
   background: var(--raised);
   color: var(--muted);
   border-style: dashed;

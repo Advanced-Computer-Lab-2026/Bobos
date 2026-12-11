@@ -3,7 +3,7 @@ import app from "./app.js";
 import { StudentTermStanding } from "./models/academics.js";
 import { UniversityInstallment } from "./models/finance.js";
 import { Notification } from "./models/communications.js";
-import { SpaceReservation } from "./models/space-reservation.js";
+import { SpaceBooking, StudySpace } from "./models/spaces.js";
 import { WholeScheduleSwapRequest } from "./models/requests.js";
 import { probationWarningsEnabled, startProbationWarnings } from "./services/probation-warnings.js";
 import { startCalendarWorker } from "./services/calendar-worker.js";
@@ -22,7 +22,7 @@ try {
 }
 
 try {
-  await Promise.all([WholeScheduleSwapRequest.init(), Notification.init(), StudentTermStanding.init(), UniversityInstallment.init(), SpaceReservation.init()]);
+  await Promise.all([WholeScheduleSwapRequest.init(), Notification.init(), StudentTermStanding.init(), UniversityInstallment.init(), SpaceBooking.init(), StudySpace.init()]);
   await linkOutstandingDeferredCharges();
 } catch (error) {
   console.error("Could not initialize application storage:", error.message);

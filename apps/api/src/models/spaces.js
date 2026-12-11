@@ -5,10 +5,12 @@ import { DAYS_OF_WEEK, ref, registerModel, withTimestamps } from "./shared.js";
 // so a booking is always exactly one slot and two bookings can never share one.
 const spaceSchema = withTimestamps({
   name: { type: String, required: true, trim: true, unique: true },
+  slug: { type: String, unique: true, sparse: true },
+  teachingOnly: { type: Boolean, default: false },
   kind: { type: String, required: true, enum: ["room", "court"] },
   building: { type: String, required: true, trim: true },
   floor: { type: String, trim: true },
-  capacity: { type: Number, required: true, min: 1 },
+  capacity: { type: Number, min: 1 },
   features: { type: [String], default: [] },
   openMinute: { type: Number, required: true, min: 0, max: 1439 },
   closeMinute: { type: Number, required: true, min: 1, max: 1440 },
@@ -20,7 +22,8 @@ spaceSchema.index({ kind: 1, name: 1 });
 
 const bookingSchema = withTimestamps({
   space: ref("StudySpace", { required: true }),
-  student: ref("StudentProfile", { required: true }),
+  student: ref("StudentProfile"),
+  owner: ref("User"),
   date: { type: String, required: true },
   startMinute: { type: Number, required: true, min: 0, max: 1439 },
   endMinute: { type: Number, required: true, min: 1, max: 1440 },
@@ -35,6 +38,9 @@ bookingSchema.index(
   { space: 1, date: 1, startMinute: 1 },
   { unique: true, partialFilterExpression: { status: "confirmed" } },
 );
+bookingSchema.index({ owner: 1, date: 1, startMinute: 1 }, {
+  unique: true, partialFilterExpression: { status: "confirmed", owner: { $exists: true } },
+});
 bookingSchema.index({ student: 1, date: -1 });
 bookingSchema.index({ date: 1, status: 1 });
 

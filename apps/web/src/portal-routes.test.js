@@ -73,6 +73,10 @@ test("campus links enter the current Portal and retain their destination", () =>
   }
   const court = siteEntry(new URL("/space-reservations?space=court-1006852334", origin));
   assert.equal(court.searchParams.get("space"), "court-1006852334");
+  for (const alias of ["/space-booking", "/?page=space-booking", "/workspace.html?screen=space-booking"]) {
+    const url = siteEntry(new URL(alias, origin));
+    assert.equal(url.searchParams.get("page"), "space-reservations");
+  }
 });
 
 test("Ada compatibility links open the assistant over the linked Portal page", () => {

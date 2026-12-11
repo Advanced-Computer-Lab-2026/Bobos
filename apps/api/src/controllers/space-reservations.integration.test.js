@@ -4,7 +4,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import app from "../app.js";
 import { AcademicTerm, Course, CourseOffering } from "../models/catalogue.js";
-import { User } from "../models/identity.js";
+import { StudentProfile, User } from "../models/identity.js";
 import { generateToken } from "../middleware/auth.middleware.js";
 
 let database, server, base, student, ta, admin;
@@ -16,6 +16,7 @@ before(async () => {
     { fullName: "Teaching Assistant", email: "ta@guc.edu.eg", role: "teachingAssistant", passwordHash: "test" },
     { fullName: "Admin", email: "admin@guc.edu.eg", role: "administrator", passwordHash: "test" },
   ]);
+  await StudentProfile.create({ user: student._id, studentId: "98-56101", studentType: "normal", currentSemester: 5, gpa: 2.5, academicStanding: "goodAcademicStanding" });
   server = app.listen(0, "127.0.0.1");
   await new Promise((resolve) => server.once("listening", resolve));
   base = `http://127.0.0.1:${server.address().port}/api`;
@@ -117,4 +118,28 @@ test("published teaching blocks overlap, including concurrent publication and te
   assert.ok((reservationResult.status === 201 && publishResult.status === 409)
     || (reservationResult.status === 409 && publishResult.status === 200), JSON.stringify({ reservationResult, publishResult }));
   assert.equal((await availability(ta, room, date)).body.slots[3].status, reservationResult.status === 201 ? "booked" : "class");
+});
+
+test("Ada, map availability and the Portal grid share the same mapped court bookings", async () => {
+  const date = tomorrow();
+  const slug = "court-1006852334";
+  const { body: grid } = await call("/spaces?" + new URLSearchParams({ date }), { actor: ta });
+  const court = grid.spaces.find((space) => space.slug === slug);
+  assert.equal(court.name, "Football Court");
+
+  const { slots } = (await availability(student, slug, date)).body;
+  const booking = await call(`/spaces/${court.id}/bookings`, {
+    method: "POST", body: { date, startMinute: court.slots[0].startMinute }, actor: ta,
+  });
+  assert.equal(booking.status, 201);
+  assert.equal((await availability(student, slug, date)).body.slots[0].status, "booked");
+  const { reservations } = (await call(endpoint + "/mine", { actor: ta })).body;
+  assert.ok(reservations.some((entry) => entry.id === booking.body.booking.id));
+  assert.equal((await book(student, slug, slots[0].startsAt)).status, 409);
+
+  const adaBooking = await book(student, slug, slots[1].startsAt);
+  assert.equal(adaBooking.status, 201);
+  const { body: updatedGrid } = await call("/spaces?" + new URLSearchParams({ date }), { actor: ta });
+  const updatedCourt = updatedGrid.spaces.find((space) => space.slug === slug);
+  assert.deepEqual(updatedCourt.slots.slice(0, 2).map((slot) => slot.state), ["yours", "taken"]);
 });

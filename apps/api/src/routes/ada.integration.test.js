@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test, { after, before } from "node:test";
 import express from "express";
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import app from "../app.js";
 import { generateToken } from "../middleware/auth.middleware.js";
 import { AdaAction } from "../models/ada.js";
-import { User } from "../models/identity.js";
+import { StudentProfile, User } from "../models/identity.js";
 
 const formerEnv = { ADA_BASE_URL: process.env.ADA_BASE_URL, ADA_MODEL: process.env.ADA_MODEL };
 let mongo, api, provider, base, student, other, advisor, ta, admin, scenario;
@@ -30,13 +30,14 @@ async function listen(app) {
   return server;
 }
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(mongo.getUri());
   [student, other, advisor, ta, admin] = await User.create(
     ["normalStudent", "advisingStudent", "advisor", "teachingAssistant", "administrator"].map((role, index) => ({
       fullName: "Ada Fixture " + index, email: `ada${index}@${index < 2 ? "student." : ""}guc.edu.eg`, role, passwordHash: "test",
     })),
   );
+  await StudentProfile.create({ user: student._id, studentId: "98-56102", studentType: "normal", currentSemester: 5, gpa: 2.5, academicStanding: "goodAcademicStanding" });
   const model = express();
   model.use(express.json());
   model.post("/v1/chat/completions", (req, res) => scenario(req.body, res));
@@ -88,7 +89,7 @@ test("study room navigation questions use Portal labels and leave booking to the
   scenario = (_body, res) => res.status(500).end();
   const result = await turn(id, student, "Where can I reserve a study room? Answer in two brief paragraphs.");
   assert.deepEqual(result, [
-    { type: "delta", text: "Open Space reservations under Campus in the Portal. Choose a study room from the Space menu.\n\nSelect a date, then choose Reserve next to an available time." },
+    { type: "delta", text: "Open Space reservations under Campus in the Portal. Choose Rooms to show the study rooms.\n\nSelect a date and a free hour, then choose Reserve slot." },
     { type: "done", status: "done" },
   ]);
   const conversation = await json(conversationPath(id), student);

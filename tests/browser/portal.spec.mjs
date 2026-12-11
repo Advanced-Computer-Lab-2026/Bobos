@@ -174,7 +174,7 @@ test("Ada direct and bookmarked URLs use the authenticated workspace and preserv
   await expect(page).toHaveURL(/page=space-reservations.*space=court-1006852334/);
   await expect(page.getByRole("list", {name:"Hourly time slots"})).toBeVisible();
   await expect(page.locator("#ada-panel")).toHaveCount(0);
-  const date = await page.getByLabel("Date", {exact:true}).inputValue();
+  const date = await page.locator(".space-day[data-selected]").getAttribute("data-date");
   expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   await page.getByRole("button", {name:"Ask Ada", exact:true}).click();
   await expect(composer).toBeEnabled();

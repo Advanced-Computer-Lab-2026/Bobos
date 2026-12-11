@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import mongoose from "mongoose";
-import { StudentProfile } from "../models/identity.js";
 import { SpaceBooking, StudySpace } from "../models/spaces.js";
+
+import { getBookingOwner, publicSpaces as campusSpaces, saveCampusSpace, teachingInventory, withRoomCalendar } from "../services/room-reservations.js";
 
 const TIME_ZONE = "Africa/Cairo";
 // Students can book the next two weeks, counting today.
@@ -63,14 +64,36 @@ function handle(error, res, next) {
   return next(error);
 }
 
-async function activeStudent(req) {
-  const student = await StudentProfile.findOne({ user: req.user._id, enrollmentStatus: "active" }).select("_id").lean();
-  if (!student) throw new BookingError(403, "Only enrolled students can book a campus space.");
-  return student;
+async function bookingOwner(req) {
+  const owner = await getBookingOwner(req.user);
+  if (!owner) throw new BookingError(403, "Only enrolled students can book a campus space.");
+  return owner;
+}
+
+async function bookableSpaces(req, date) {
+  const teaching = req.user.role === "teachingAssistant" ? await teachingInventory(date) : null;
+  const campus = [...campusSpaces, ...(teaching?.spaces.values() ?? [])];
+  const spaces = await StudySpace.find({ isActive: true }).sort({ kind: 1, name: 1 }).lean();
+  const existing = new Set(spaces.map((space) => space.slug));
+  const missing = campus.filter((space) => !existing.has(space.id));
+  for (const space of missing) {
+    try {
+      spaces.push(await saveCampusSpace(space));
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+      const saved = await StudySpace.findOne({ slug: space.id, isActive: true }).lean();
+      if (saved) spaces.push(saved);
+    }
+  }
+  return { spaces: spaces.filter((space) => !space.teachingOnly || teaching?.spaces.has(space.slug)), classes: teaching?.classes };
+}
+
+function overlapsClass(classes, start, end) {
+  return classes?.some((slot) => slot.startMinute < end && slot.endMinute > start);
 }
 
 function publicBooking(booking, space, now) {
-  const upcoming = booking.date > now.date || (booking.date === now.date && booking.endMinute > now.minute);
+  const upcoming = booking.date > now.date || (booking.date === now.date && booking.startMinute > now.minute);
   return {
     id: booking._id,
     date: booking.date,
@@ -82,13 +105,13 @@ function publicBooking(booking, space, now) {
     reference: booking.reference,
     createdAt: booking.createdAt,
     space: space && {
-      id: space._id, name: space.name, kind: space.kind, building: space.building, floor: space.floor,
+      id: space._id, slug: space.slug, name: space.name, kind: space.kind, building: space.building, floor: space.floor,
     },
     canCancel: booking.status === "confirmed" && upcoming,
   };
 }
 
-async function freeSlotsFor(spaceIds, date, now) {
+async function freeSlotsFor(spaceIds, date, now, classes) {
   const spaces = await StudySpace.find({ _id: { $in: spaceIds } }).lean();
   const bookings = await SpaceBooking.find({ space: { $in: spaceIds }, date, status: "confirmed" })
     .select("space startMinute").lean();
@@ -98,7 +121,8 @@ async function freeSlotsFor(spaceIds, date, now) {
     const total = open ? slotStarts(space).length : 0;
     const free = open
       ? slotStarts(space).filter((start) => !taken.has(`${space._id}:${start}`)
-        && !(date === now.date && start <= now.minute)).length
+        && !(date === now.date && start <= now.minute)
+        && !overlapsClass(classes?.get(space.slug), start, start + space.slotMinutes)).length
       : 0;
     return { id: space._id, name: space.name, total, free };
   });
@@ -107,16 +131,17 @@ async function freeSlotsFor(spaceIds, date, now) {
 export async function listSpaces(req, res, next) {
   try {
     const now = cairoNow();
-    const student = await activeStudent(req);
+    const { ownership, identity } = await bookingOwner(req);
     const requested = req.query.date;
     const lastBookable = shiftDays(now.date, BOOKING_WINDOW_DAYS - 1);
     if (requested !== undefined && (!isDate(requested) || requested < now.date || requested > lastBookable)) {
       throw new BookingError(400, `Choose a day between today and ${lastBookable}.`);
     }
     const date = requested ?? now.date;
-    const spaces = await StudySpace.find({ isActive: true }).sort({ kind: 1, name: 1 }).lean();
-    const bookings = await SpaceBooking.find({ date, status: "confirmed" }).select("space startMinute student").lean();
-    const mine = new Map(bookings.filter((booking) => String(booking.student) === String(student._id))
+    const { spaces, classes } = await bookableSpaces(req, date);
+    const bookings = await SpaceBooking.find({ date, status: "confirmed" }).select("space startMinute student owner").lean();
+    const mine = new Map(bookings.filter((booking) => String(booking.owner) === String(identity.owner)
+      || (identity.student && String(booking.student) === String(identity.student)))
       .map((booking) => [`${booking.space}:${booking.startMinute}`, booking]));
     const taken = new Set(bookings.map((booking) => `${booking.space}:${booking.startMinute}`));
     const weekday = weekdayOf(date);
@@ -127,11 +152,13 @@ export async function listSpaces(req, res, next) {
         const key = `${space._id}:${start}`;
         const own = mine.get(key);
         const state = own ? "yours" : taken.has(key) ? "taken"
-          : date === now.date && start <= now.minute ? "passed" : "free";
+          : date === now.date && start <= now.minute ? "passed"
+            : overlapsClass(classes?.get(space.slug), start, start + space.slotMinutes) ? "class" : "free";
         return { startMinute: start, label: slotLabel(start, space.slotMinutes), state };
       }) : [];
       return {
         id: space._id,
+        slug: space.slug,
         name: space.name,
         kind: space.kind,
         building: space.building,
@@ -148,7 +175,7 @@ export async function listSpaces(req, res, next) {
       };
     });
 
-    const myBookings = await SpaceBooking.find({ student: student._id, date, status: "confirmed" })
+    const myBookings = await SpaceBooking.find({ ...ownership, date, status: "confirmed" })
       .sort({ startMinute: 1 }).lean();
     const spaceById = new Map(spaces.map((space) => [String(space._id), space]));
 
@@ -180,8 +207,8 @@ export async function listSpaces(req, res, next) {
 export async function listMyBookings(req, res, next) {
   try {
     const now = cairoNow();
-    const student = await activeStudent(req);
-    const bookings = await SpaceBooking.find({ student: student._id })
+    const { ownership } = await bookingOwner(req);
+    const bookings = await SpaceBooking.find(ownership)
       .sort({ date: -1, startMinute: -1 }).limit(HISTORY_LIMIT + 40).lean();
     const spaces = await StudySpace.find({ _id: { $in: bookings.map((booking) => booking.space) } }).lean();
     const spaceById = new Map(spaces.map((space) => [String(space._id), space]));
@@ -202,7 +229,7 @@ function reference() {
 export async function createBooking(req, res, next) {
   try {
     const now = cairoNow();
-    const student = await activeStudent(req);
+    const { ownership, identity } = await bookingOwner(req);
     const { date, startMinute } = req.body ?? {};
     if (!isId(req.params.id)) throw new BookingError(404, "We couldn’t find that space.");
     const space = await StudySpace.findOne({ _id: req.params.id, isActive: true }).lean();
@@ -224,19 +251,36 @@ export async function createBooking(req, res, next) {
       throw new BookingError(400, "That slot has already started. Choose a later slot.");
     }
 
-    const clash = await SpaceBooking.findOne({
-      student: student._id, date, status: "confirmed",
-      startMinute: { $lt: endMinute }, endMinute: { $gt: startMinute },
-    }).populate("space", "name").lean();
-    if (clash) {
-      throw new BookingError(409, `You already have ${clash.space?.name ?? "a space"} booked at that time.`,
-        { code: "studentBusy" });
+    if (space.teachingOnly && req.user.role !== "teachingAssistant") {
+      throw new BookingError(403, "Teaching rooms can be reserved by teaching assistants.");
     }
 
+    await SpaceBooking.init();
     let booking;
     try {
-      booking = await SpaceBooking.create({
-        space: space._id, student: student._id, date, startMinute, endMinute, reference: reference(),
+      booking = await withRoomCalendar(async (session) => {
+        const current = cairoNow();
+        if (date < current.date || (date === current.date && startMinute <= current.minute)) {
+          throw new BookingError(400, "That slot has already started. Choose a later slot.");
+        }
+        if (space.teachingOnly) {
+          const teaching = await teachingInventory(date, session);
+          if (!teaching.spaces.has(space.slug) || overlapsClass(teaching.classes.get(space.slug), startMinute, endMinute)) {
+            throw new BookingError(409, "This room is reserved for teaching at that time.", { code: "slotTaken" });
+          }
+        }
+        const clash = await SpaceBooking.findOne({
+          ...ownership, date, status: "confirmed",
+          startMinute: { $lt: endMinute }, endMinute: { $gt: startMinute },
+        }).session(session).populate("space", "name").lean();
+        if (clash) {
+          throw new BookingError(409, `You already have ${clash.space?.name ?? "a space"} booked at that time.`,
+            { code: "studentBusy" });
+        }
+        const [created] = await SpaceBooking.create([{
+          ...identity, space: space._id, date, startMinute, endMinute, reference: reference(),
+        }], { session });
+        return created;
       });
     } catch (error) {
       if (error.code === 11000) {
@@ -246,7 +290,8 @@ export async function createBooking(req, res, next) {
       throw error;
     }
 
-    const [free] = await freeSlotsFor([space._id], date, now);
+    const classes = space.teachingOnly ? (await teachingInventory(date)).classes : undefined;
+    const [free] = await freeSlotsFor([space._id], date, now, classes);
     return res.status(201).json({
       booking: publicBooking(booking.toObject(), space, now),
       space: { id: space._id, name: space.name, free: free.free, total: free.total },
@@ -259,23 +304,26 @@ export async function createBooking(req, res, next) {
 export async function cancelBooking(req, res, next) {
   try {
     const now = cairoNow();
-    const student = await activeStudent(req);
+    const { ownership } = await bookingOwner(req);
     if (!isId(req.params.id)) throw new BookingError(404, "We couldn’t find that booking.");
-    const booking = await SpaceBooking.findOne({ _id: req.params.id, student: student._id });
+    const booking = await SpaceBooking.findOne({ _id: req.params.id, ...ownership });
     if (!booking) throw new BookingError(404, "We couldn’t find that booking.");
     if (booking.status === "cancelled") throw new BookingError(409, "This booking is already cancelled.");
-    if (booking.date < now.date || (booking.date === now.date && booking.endMinute <= now.minute)) {
+    if (booking.date < now.date || (booking.date === now.date && booking.startMinute <= now.minute)) {
       throw new BookingError(400, "That booking has already passed and stays in your history.");
     }
-    booking.status = "cancelled";
-    booking.cancelledAt = new Date();
-    booking.cancelledBy = req.user._id;
-    await booking.save();
+    const cancelled = await SpaceBooking.findOneAndUpdate(
+      { _id: booking._id, status: "confirmed" },
+      { $set: { status: "cancelled", cancelledAt: new Date(), cancelledBy: req.user._id } },
+      { returnDocument: "after" },
+    ).lean();
+    if (!cancelled) throw new BookingError(409, "This booking is already cancelled.");
 
     const space = await StudySpace.findById(booking.space).lean();
-    const [free] = await freeSlotsFor([booking.space], booking.date, now);
+    const classes = space.teachingOnly ? (await teachingInventory(booking.date)).classes : undefined;
+    const [free] = await freeSlotsFor([booking.space], booking.date, now, classes);
     return res.json({
-      booking: publicBooking(booking.toObject(), space, now),
+      booking: publicBooking(cancelled, space, now),
       space: { id: space._id, name: space.name, free: free.free, total: free.total },
     });
   } catch (error) {

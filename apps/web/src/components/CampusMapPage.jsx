@@ -478,7 +478,7 @@ export default function CampusMapPage({ session }) {
               <p className="campus-court-status" data-status={shownAvailability.data.current?.status}>
                 <span />{courtStatus[shownAvailability.data.current?.status] || "Status unavailable"}{shownAvailability.data.current?.until ? ` until ${cairoClock.format(new Date(shownAvailability.data.current.until))}` : ""}
               </p>
-              <a className="campus-link" href={`/space-reservations?space=${encodeURIComponent(reserveId)}`} onClick={openBooking}>{shownAvailability.data.space?.canBook === false ? "View availability" : "Reserve this court"} <Icon name="right" /></a>
+              {shownAvailability.data.space?.canBook && <a className="campus-link" href={`/space-reservations?space=${encodeURIComponent(reserveId)}`} onClick={openBooking}>Reserve this court <Icon name="right" /></a>}
             </> : <p role="status">Checking court availability…</p>}
           </div>}
           {selected.kind === "court" && !reserveId && <p className="campus-detail-note">Online reservations are unavailable for this court.</p>}

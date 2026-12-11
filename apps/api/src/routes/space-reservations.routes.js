@@ -1,9 +1,9 @@
 import { Router } from "express";
 import mongoose from "mongoose";
 import { requireAuth } from "../middleware/auth.middleware.js";
-import { AcademicTerm, CourseOffering } from "../models/catalogue.js";
-import { SpaceReservation } from "../models/space-reservation.js";
-import { dateFormat, roomId, teachingOn, timeZone, weekdayFormat, withRoomCalendar } from "../services/room-reservations.js";
+import { SpaceBooking, StudySpace } from "../models/spaces.js";
+import { randomBytes } from "node:crypto";
+import { dateFormat, getBookingOwner, lastDateFor, minuteFormat, publicSpaces, saveCampusSpace, slotInstant, teachingInventory, timeZone, withRoomCalendar } from "../services/room-reservations.js";
 
 const router = Router();
 router.use(requireAuth, (_req, res, next) => {
@@ -11,69 +11,14 @@ router.use(requireAuth, (_req, res, next) => {
   next();
 });
 
-const offsetFormat = new Intl.DateTimeFormat("en-GB", { timeZone, timeZoneName: "longOffset" });
 const hour = 3_600_000;
 const day = 24 * hour;
 const openingHour = 9;
 const closingHour = 18;
-const lastDateFor = (date) => new Date(Date.parse(date) + 14 * day).toISOString().slice(0, 10);
 const calendarDay = (date) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Date.parse(date) >= 0
   && new Date(date).toISOString().slice(0, 10) === date;
 
-// Opening hours are outside Cairo's midnight DST transitions.
-const openingTime = (date) => {
-  const utcNoon = new Date(`${date}T12:00:00Z`);
-  const offset = offsetFormat.formatToParts(utcNoon).find(({ type }) => type === "timeZoneName").value.slice(3);
-  return Date.parse(`${date}T${String(openingHour).padStart(2, "0")}:00:00${offset || "Z"}`);
-};
-
-const courts = [
-  ["1006213142", "Large Football Court"],
-  ["1006852334", "Football Court"],
-  ["1006852332", "Handball Court"],
-  ["1006852333", "Tennis Court"],
-  ["1006852335", "Volleyball Court"],
-  ["1006852336", "Sand Volleyball Court"],
-  ["1006852338", "Basketball Court"],
-].map(([id, name]) => ({ id: `court-${id}`, name, location: "Sports Area", type: "court" }));
-const studySpaces = [{
-  id: "b-area-study-room", name: "Group Study Room", type: "study", location: "B Area · third floor",
-}];
-const publicSpaces = [...courts, ...studySpaces];
-
-async function teachingInventory(date, session = null) {
-  const today = dateFormat.format();
-  const relevantTerms = await AcademicTerm.find({
-    $or: [
-      { isActive: true },
-      { teachingStart: { $lte: new Date(lastDateFor(today) + "T23:59:59.999Z") }, teachingEnd: { $gte: new Date(today) } },
-    ],
-  }).select("teachingStart teachingEnd").session(session).lean();
-  const terms = new Map(relevantTerms.map((term) => [String(term._id), term]));
-  const offerings = await CourseOffering.find({ term: { $in: [...terms.keys()] }, isPublished: true })
-    .select("term slots.room slots.componentType slots.day slots.startMinute slots.endMinute").session(session).lean();
-  const spaces = new Map();
-  const classes = new Map();
-  const weekday = date ? weekdayFormat.format(new Date(date)) : "";
-  for (const offering of offerings) {
-    const term = terms.get(String(offering.term));
-    const teachingDay = date && teachingOn(term, date);
-    for (const slot of offering.slots) {
-      const id = roomId(slot.room);
-      if (slot.componentType === "lecture" || (slot.componentType === "tutorial" && !spaces.has(id))) {
-        spaces.set(id, {
-          id, name: slot.room, type: slot.componentType === "lecture" ? "lecture" : "tutorial", location: "Teaching spaces",
-        });
-      }
-      if (teachingDay && slot.day === weekday) {
-        const intervals = classes.get(id) || [];
-        intervals.push(slot);
-        classes.set(id, intervals);
-      }
-    }
-  }
-  return { spaces, classes };
-}
+const openingTime = (date) => +slotInstant(date, 540);
 
 function canBook(role, space) {
   return ["lecture", "tutorial"].includes(space.type)
@@ -109,12 +54,13 @@ async function availability(spaceId, role, date, now, includeCurrent, session = 
   const currentOpensAt = openingTime(today);
   const closesAt = opensAt + (closingHour - openingHour) * hour;
   const currentClosesAt = currentOpensAt + (closingHour - openingHour) * hour;
-  const dateWindows = [{ startsAt: { $gte: new Date(opensAt), $lt: new Date(closesAt) } }];
-  if (includeCurrent && today !== date) {
-    dateWindows.push({ startsAt: { $gte: new Date(currentOpensAt), $lt: new Date(currentClosesAt) } });
-  }
-  const bookings = await SpaceReservation.find({ "space.id": spaceId, status: "confirmed", $or: dateWindows })
-    .select("startsAt endsAt").session(session).lean();
+  const record = await StudySpace.findOne({ slug: spaceId }).session(session).lean();
+  const dates = includeCurrent && today !== date ? [date, today] : [date];
+  const stored = record ? await SpaceBooking.find({ space: record._id, status: "confirmed", date: { $in: dates } })
+    .select("date startMinute endMinute").session(session).lean() : [];
+  const bookings = stored.map((booking) => ({
+    startsAt: slotInstant(booking.date, booking.startMinute), endsAt: slotInstant(booking.date, booking.endMinute),
+  }));
   const occupied = classRanges(dayRecord.classes, opensAt);
   const slots = [];
   for (let start = opensAt; start < closesAt; start += hour) {
@@ -148,10 +94,13 @@ async function availability(spaceId, role, date, now, includeCurrent, session = 
 }
 
 function reservationView(doc, now) {
+  const startsAt = slotInstant(doc.date, doc.startMinute);
+  const endsAt = slotInstant(doc.date, doc.endMinute);
   const status = doc.status === "cancelled" ? "cancelled"
-    : +doc.endsAt <= now ? "completed"
-    : +doc.startsAt <= now ? "inProgress" : "confirmed";
-  return { id: String(doc._id), space: doc.space, startsAt: doc.startsAt, endsAt: doc.endsAt, status };
+    : +endsAt <= now ? "completed" : +startsAt <= now ? "inProgress" : "confirmed";
+  const { _id, name, kind, building, slug, teachingOnly } = doc.space;
+  const space = { id: slug || String(_id), name, type: teachingOnly ? "tutorial" : kind === "room" ? "study" : kind, location: building };
+  return { id: String(doc._id), space, startsAt, endsAt, status };
 }
 
 router.get("/", async (req, res) => {
@@ -160,7 +109,9 @@ router.get("/", async (req, res) => {
   const rooms = role === "teachingAssistant"
     ? [...(await teachingInventory()).spaces.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
     : [];
-  res.json({ spaces: [...rooms, ...publicSpaces].map((space) => publicView(space, role)), date, lastDate: lastDateFor(date), timeZone });
+  const owner = await getBookingOwner(req.user);
+  const spaces = [...rooms, ...publicSpaces].map((space) => ({ ...publicView(space, role), canBook: Boolean(owner) }));
+  res.json({ spaces, date, lastDate: lastDateFor(date), timeZone });
 });
 
 router.get("/availability", async (req, res) => {
@@ -172,12 +123,13 @@ router.get("/availability", async (req, res) => {
   }
   const result = await availability(req.query.space, req.user.role, date, now, true);
   if (!result) return res.status(404).json({ message: "This space could not be found." });
+  result.space.canBook = Boolean(await getBookingOwner(req.user));
   res.json(result);
 });
 
 router.get("/mine", async (req, res) => {
   const now = Date.now();
-  const reservations = await SpaceReservation.find({ owner: req.user._id }).sort({ startsAt: -1 }).lean();
+  const reservations = await SpaceBooking.find({ owner: req.user._id }).sort({ date: -1, startMinute: -1 }).populate("space").lean();
   res.json({ reservations: reservations.map((doc) => reservationView(doc, now)) });
 });
 
@@ -196,7 +148,12 @@ router.post("/", async (req, res) => {
   if (typeof space === "string" && space.startsWith("room-") && req.user.role !== "teachingAssistant") {
     return res.status(403).json({ message: "Teaching rooms can be reserved by teaching assistants." });
   }
-  await SpaceReservation.init();
+  const owner = await getBookingOwner(req.user);
+  if (!owner) return res.status(403).json({ message: "Your account cannot reserve campus spaces." });
+  await SpaceBooking.init();
+  const [hour, minute] = minuteFormat.format(start).split(":").map(Number);
+  const startMinute = hour * 60 + minute;
+  const endMinute = startMinute + 60;
   const reserve = async (session = null) => {
     const result = await availability(space, req.user.role, date, now, false, session);
     if (!result) return { status: 404, message: "This space could not be found." };
@@ -205,18 +162,21 @@ router.post("/", async (req, res) => {
     if (slot.status !== "available" || start <= Date.now()) {
       return { status: 409, message: "This time is no longer available. Choose another slot." };
     }
-    const { id, name, type, location } = result.space;
-    const doc = new SpaceReservation({
-      owner: req.user._id, space: { id, name, type, location }, startsAt, endsAt: slot.endsAt,
-    });
-    await doc.save({ session });
-    return { status: 201, reservation: reservationView(doc, Date.now()) };
+    const clash = await SpaceBooking.exists({
+      ...owner.ownership,
+      date, status: "confirmed", startMinute: { $lt: endMinute }, endMinute: { $gt: startMinute },
+    }).session(session);
+    if (clash) return { status: 409, message: "You already have a reservation at this time." };
+    const room = await saveCampusSpace(result.space, session);
+    const [doc] = await SpaceBooking.create([{
+      ...owner.identity, space: room._id, date, startMinute, endMinute,
+      reference: `BK-${randomBytes(4).toString("hex").toUpperCase()}`,
+    }], { session });
+    return { status: 201, reservation: reservationView({ ...doc.toObject(), space: room }, Date.now()) };
   };
 
   try {
-    const { status, ...body } = typeof space === "string" && space.startsWith("room-")
-      ? await withRoomCalendar(reserve)
-      : await reserve();
+    const { status, ...body } = await withRoomCalendar(reserve);
     return res.status(status).json(body);
   } catch (error) {
     if (error.code !== 11000) throw error;
@@ -232,17 +192,21 @@ router.delete("/:id", async (req, res) => {
     return res.status(404).json({ message: "Reservation not found." });
   }
   const now = new Date();
-  const ownership = { _id: req.params.id, owner: req.user._id };
-  const doc = await SpaceReservation.findOneAndUpdate(
-    { ...ownership, status: "confirmed", startsAt: { $gt: now } },
-    { $set: { status: "cancelled", cancelledAt: now } },
-    { returnDocument: "after" },
-  ).lean();
-  if (doc) return res.json({ reservation: reservationView(doc, +now) });
-  const existing = await SpaceReservation.findOne(ownership).lean();
+  const owner = await getBookingOwner(req.user);
+  if (!owner) return res.status(403).json({ message: "Your account cannot reserve campus spaces." });
+  const ownership = { _id: req.params.id, ...owner.ownership };
+  const existing = await SpaceBooking.findOne(ownership).populate("space").lean();
   if (!existing) return res.status(404).json({ message: "Reservation not found." });
   if (existing.status === "cancelled") return res.json({ reservation: reservationView(existing, +now) });
-  return res.status(409).json({ message: "You can only cancel before a reservation starts." });
+  if (slotInstant(existing.date, existing.startMinute) <= now) {
+    return res.status(409).json({ message: "You can only cancel before a reservation starts." });
+  }
+  const doc = await SpaceBooking.findOneAndUpdate(
+    { ...ownership, status: "confirmed" },
+    { $set: { status: "cancelled", cancelledAt: now, cancelledBy: req.user._id } },
+    { returnDocument: "after" },
+  ).populate("space").lean();
+  return res.json({ reservation: reservationView(doc || { ...existing, status: "cancelled" }, +now) });
 });
 
 export default router;

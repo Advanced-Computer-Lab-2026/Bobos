@@ -72,6 +72,7 @@ export default function App({ service }) {
   const [embeddedProfileError, setEmbeddedProfileError] = useState("");
   const [profileAttempt, setProfileAttempt] = useState(0);
   const routeState = window.history.state;
+  const routeQuery = new URLSearchParams(window.location.search);
   const screenContext = routeState?.portalScreen === requestedScreen ? routeState.portalContext : null;
   useEffect(() => {
     if (!token) {
@@ -166,7 +167,7 @@ export default function App({ service }) {
       {activeScreen === "campus-map" && <Suspense fallback={<p role="status">Loading campus map…</p>}>
         <CampusMapPage session={{ token, role: profile.role }} />
       </Suspense>}
-      {activeScreen === "space-reservations" && <BookingPage key={JSON.stringify(screenContext)} token={token} initialSpace={screenContext?.space} initialDate={screenContext?.date} />}
+      {activeScreen === "space-reservations" && <BookingPage token={token} initialSpace={routeQuery.get("space")} initialDate={routeQuery.get("date")} />}
       {activeScreen === "records" && <StudentRecordsPage token={token} profile={profile} notify={report} />}
       {activeScreen === "preferences" && <PreferencesPage token={token} profile={profile} profileId={screenContext?.id || screenContext?._id || profile.studentProfileId} studentTarget={screenContext?._id ? screenContext : undefined} notify={report} onOpenDraftSchedule={(student, selectedTermId) => openScreen("student-schedules", { draftStudent: student, termId: selectedTermId })} />}
       {activeScreen === "directory" && <StudentDirectoryPage token={token} role={profile.role} notify={report} />}

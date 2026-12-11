@@ -15,17 +15,17 @@ const longDay = (value) => dayFormat.format(asDate(value));
 const shortDay = (value) => shortDayFormat.format(asDate(value));
 const checkedAt = (value) => (value ? clockFormat.format(new Date(value)) : "");
 const kindNames = { room: "Room", court: "Court" };
-const slotStates = { free: "Free", yours: "Yours", taken: "Booked", passed: "Passed" };
+const slotStates = { free: "Free", yours: "Yours", taken: "Booked", passed: "Passed", class: "Teaching" };
 
-function SpaceCard({ space, selected, onSelect, busy }) {
+function SpaceCard({ space, selected, onSelect, busy, focused }) {
   const [expanded, setExpanded] = useState(false);
   const total = space.slots.length;
   const shown = expanded ? space.slots : space.slots.slice(0, 12);
-  return <article className="space-card" data-kind={space.kind} data-space-id={space.id}>
+  return <article className="space-card" data-kind={space.kind} data-space-id={space.id} data-campus-space={space.slug}>
     <header className="space-card-heading">
       <div>
         <h2>{space.name}</h2>
-        <p>{kindNames[space.kind]} · {space.building}{space.floor ? ` · ${space.floor}` : ""} · seats {space.capacity}</p>
+        <p>{kindNames[space.kind]} · {space.building}{space.floor ? ` · ${space.floor}` : ""}{space.capacity ? ` · seats ${space.capacity}` : ""}</p>
         <p className="space-card-hours">Open {space.hours} · one hour per booking</p>
       </div>
       <span className="space-card-free" data-empty={space.freeCount === 0 || undefined}>
@@ -36,10 +36,10 @@ function SpaceCard({ space, selected, onSelect, busy }) {
       {space.features.map((feature) => <li key={feature}>{feature}</li>)}
     </ul>}
     {space.isClosed ? <p className="space-card-closed">{space.closedNote}</p> : <>
-      <ul className="space-slots" aria-label={`${space.name} slots`}>
+      <ul className="space-slots" aria-label={focused ? "Hourly time slots" : `${space.name} slots`}>
         {shown.map((slot) => {
           const isSelected = selected?.spaceId === String(space.id) && selected?.startMinute === slot.startMinute;
-          const unavailable = slot.state === "taken" || slot.state === "passed";
+          const unavailable = slot.state !== "free";
           return <li key={slot.startMinute}>
             <button type="button" className="space-slot" data-state={slot.state} data-start-minute={slot.startMinute} data-selected={isSelected || undefined}
               aria-pressed={slot.state === "free" ? isSelected : undefined}
@@ -82,8 +82,8 @@ function ReservationRow({ booking, onCancel, busy }) {
   </li>;
 }
 
-export default function BookingPage({ token }) {
-  const [date, setDate] = useState("");
+export default function BookingPage({ token, initialSpace, initialDate }) {
+  const [date, setDate] = useState(/^\d{4}-\d{2}-\d{2}$/.test(initialDate) ? initialDate : "");
   const [data, setData] = useState(null);
   const [reservations, setReservations] = useState(null);
   const [kind, setKind] = useState("all");
@@ -118,7 +118,12 @@ export default function BookingPage({ token }) {
         setDate(payload.date);
       })
       .catch((requestError) => {
-        if (!cancelled && requestError.name !== "AbortError") setError(explainApiError(requestError));
+        if (cancelled || requestError.name === "AbortError") return;
+        if (date && requestError.status === 400 && !loadedDate.current) {
+          setDate("");
+          return;
+        }
+        setError(explainApiError(requestError));
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -185,16 +190,20 @@ export default function BookingPage({ token }) {
       ? null : { spaceId: String(space.id), startMinute: slot.startMinute, label: slot.label, name: space.name });
   }
 
-  const spaces = (data?.spaces ?? []).filter((space) => kind === "all" || space.kind === kind);
+  const allSpaces = data?.spaces ?? [];
+  const focus = initialSpace && allSpaces.find((space) => initialSpace === space.slug || initialSpace === String(space.id));
+  const currentGrid = data?.date === date;
+  const matches = (currentGrid ? allSpaces : []).filter((space) => kind === "all" || space.kind === kind);
+  const spaces = matches.includes(focus) ? [focus, ...matches.filter((space) => space !== focus)] : matches;
   const upcoming = reservations?.upcoming ?? [];
   const past = reservations?.past ?? [];
 
-  return <section className="space-booking">
+  return <section className="space-booking" data-ada-space={focus?.slug || focus?.id || initialSpace || undefined} data-ada-date={date || undefined}>
     <header className="space-booking-header">
       <div>
         <p className="eyebrow">Campus spaces</p>
-        <h1>Space booking</h1>
-        <p>See which rooms and courts are free and take the hour you need. The reservation is yours the moment you confirm it, no group chat required.</p>
+        <h1>Space reservations</h1>
+        <p>Choose a room or court and reserve an available hour.</p>
       </div>
       <div className="space-booking-freshness">
         <span>{data ? `Availability checked ${checkedAt(data.checkedAt)} · Cairo` : "Checking availability…"}</span>
@@ -208,7 +217,13 @@ export default function BookingPage({ token }) {
     {data && <div className="space-day-strip" role="group" aria-label="Choose a day">
       {data.windowDays.map((day) => <button type="button" key={day.date} className="space-day" data-date={day.date} data-selected={day.date === date || undefined}
         aria-pressed={day.date === date} aria-label={`${day.isToday ? "Today, " : ""}${longDay(day.date)}`}
-        onClick={() => { setSelected(null); setDate(day.date); }}>
+        onClick={() => {
+          setSelected(null);
+          setDate(day.date);
+          const url = new URL(window.location.href);
+          url.searchParams.set("date", day.date);
+          window.history.replaceState(window.history.state, "", url);
+        }}>
         <span className="space-day-name">{day.isToday ? "Today" : shortDay(day.date)}</span>
         <span className="space-day-number">{day.dayNumber}</span>
         <span className="space-day-month">{day.month}</span>
@@ -222,10 +237,10 @@ export default function BookingPage({ token }) {
           aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
     </div>
 
-    {loading && !data && <p role="status">Loading spaces…</p>}
-    {data && spaces.length === 0 && <p className="panel">No spaces match that filter.</p>}
+    {loading && !currentGrid && <p role="status">Loading spaces…</p>}
+    {currentGrid && spaces.length === 0 && <p className="panel">No spaces match that filter.</p>}
     <div className="space-register">
-      {spaces.map((space) => <SpaceCard key={space.id} space={space} selected={selected} onSelect={chooseSlot} busy={busy} />)}
+      {spaces.map((space) => <SpaceCard key={space.id} space={space} selected={selected} onSelect={chooseSlot} busy={busy || loading} focused={space === focus} />)}
     </div>
 
     <section className="space-booking-bar" aria-label="Selected slot">
@@ -240,7 +255,7 @@ export default function BookingPage({ token }) {
             {busy ? "Reserving…" : "Reserve slot"}
           </button>
         </div>
-      </> : <p className="space-booking-hint">Pick a free slot above to reserve it. Booked and passed hours cannot be selected.</p>}
+      </> : <p className="space-booking-hint">Pick a free slot above to reserve it. Booked, teaching and passed hours are unavailable.</p>}
     </section>
 
     <section className="space-reservations" aria-labelledby="space-reservations-title" ref={reservationsSection}>
