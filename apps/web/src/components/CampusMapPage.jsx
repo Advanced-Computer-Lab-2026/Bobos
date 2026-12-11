@@ -10,7 +10,7 @@ const { boundary, features, ground, paths, trees } = campusGeometry;
 const center = [400, 378];
 const perspective = .68;
 const filters = [
-  ["all", "All"], ["room", "Rooms"], ["office", "Offices"], ["court", "Courts"], ["gate", "Gates"],
+  ["all", "All"], ["room", "Halls"], ["office", "Offices"], ["court", "Courts"], ["gate", "Gates"],
 ];
 const quickPlaces = ["B", "C", "D", "library", "court-1006852334", "gate-1"].map(resolveCampusPlace);
 const campusGates = campusPlaces.filter((place) => place.kind === "gate" && !place.closed)
