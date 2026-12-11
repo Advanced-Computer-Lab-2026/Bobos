@@ -53,6 +53,11 @@
   margin-top: .75rem;
 }
 
+.exam-vote-errors {
+  margin: 0;
+  padding-inline-start: 2rem;
+}
+
 .academic-services-embedded .exam-voting {
   max-inline-size: 76rem;
   gap: clamp(1rem, 2vw, 1.5rem);

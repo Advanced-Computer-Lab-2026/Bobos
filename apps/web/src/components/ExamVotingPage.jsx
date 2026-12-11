@@ -6,22 +6,38 @@ const endpoint = "/api/exam-voting";
 const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const formatDate = (date) => dateFormat.format(new Date(date));
 const weekdayFormat = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" });
+const cairoDate = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: "Africa/Cairo" });
 const statusNames = { open: "Voting open", closed: "Awaiting result", published: "Result published", cancelled: "Cancelled" };
 
-function PollEditor({ offerings, save, busy }) {
+function PollEditor({ offerings, polls, save, busy }) {
   const [optionCount, setOptionCount] = useState(2);
-  function submit(event) {
+  const [errors, setErrors] = useState([]);
+  const today = cairoDate.format(new Date());
+
+  async function submit(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
-    save({
-      offering: fields.get("offering"),
-      kind: fields.get("kind"),
-      closesOn: fields.get("closesOn"),
-      dates: fields.getAll("date"),
-    });
+    const offering = fields.get("offering");
+    const kind = fields.get("kind");
+    const closesOn = fields.get("closesOn");
+    const dates = fields.getAll("date");
+    const problems = [];
+    if (!offering) problems.push("Choose a course offering.");
+    if (!closesOn) problems.push("Choose the last day to vote.");
+    else if (closesOn < cairoDate.format(new Date())) problems.push("The last day to vote must be today or later in Cairo.");
+    if (dates.some(date => !date)) problems.push("Enter every proposed exam date.");
+    if (new Set(dates.filter(Boolean)).size < dates.filter(Boolean).length) problems.push("Choose a different date for each option.");
+    if (closesOn && dates.some(date => date && date <= closesOn)) problems.push("Each exam date must be after the last day to vote.");
+    if (polls.some(poll => poll.offering === offering && poll.kind === kind && poll.status !== "cancelled")) {
+      problems.push("A poll already exists for this course and exam type. Choose another offering or exam type.");
+    }
+    setErrors(problems);
+    if (problems.length) return;
+    const error = await save({ offering, kind, closesOn, dates });
+    if (error) setErrors([error]);
   }
 
-  return <form className="panel exam-vote-form" onSubmit={submit}>
+  return <form className="panel exam-vote-form" noValidate onSubmit={submit}>
     <h2>Create a poll</h2>
     <div className="exam-vote-fields">
       <label className="field">Course offering
@@ -36,11 +52,12 @@ function PollEditor({ offerings, save, busy }) {
         <select name="kind"><option value="midterm">Midterm</option><option value="final">Final</option></select>
       </label>
       <label className="field">Last day to vote (Cairo)
-        <input name="closesOn" type="date" required />
+        <input name="closesOn" type="date" min={today} required />
       </label>
     </div>
     <fieldset className="exam-vote-options">
       <legend>Proposed exam dates</legend>
+      <p className="exam-vote-help">Choose distinct dates after the last day to vote.</p>
       <div className="exam-vote-fields">
         {Array.from({ length: optionCount }, (_, index) => <label className="field" key={index}>
           Date {index + 1}<input name="date" type="date" required />
@@ -51,7 +68,10 @@ function PollEditor({ offerings, save, busy }) {
         {optionCount > 2 && <button type="button" className="outline-button" onClick={() => setOptionCount(count => count - 1)}>Remove last date</button>}
       </div>
     </fieldset>
-    <button className="primary-button" disabled={busy || !offerings.length}>Open voting</button>
+    {errors.length > 0 && <ul className="feedback error exam-vote-errors" role="alert">
+      {errors.map(error => <li key={error}>{error}</li>)}
+    </ul>}
+    <button className="primary-button" disabled={busy || !offerings.length}>{busy ? "Opening voting…" : "Open voting"}</button>
     {!offerings.length && <p>Publish a course offering in an active term to create a poll.</p>}
   </form>;
 }
@@ -196,8 +216,9 @@ export default function ExamVotingPage({ token, coordinator }) {
       setData(await api(endpoint, { token }));
       if (message) setFeedback(message);
     } catch (error) {
-      setError(explainApiError(error));
       if (error.status === 409) setAttempt(value => value + 1);
+      if (path === endpoint) return explainApiError(error);
+      setError(explainApiError(error));
     } finally {
       setBusy(false);
     }
@@ -216,7 +237,7 @@ export default function ExamVotingPage({ token, coordinator }) {
     {error && <p className="feedback error" role="alert">{error} <button className="outline-button"
       onClick={() => { setError(""); setAttempt(value => value + 1); }}>Reload polls</button></p>}
     {feedback && <p className="feedback" role="status">{feedback}</p>}
-    {editor && <PollEditor offerings={data.offerings} busy={busy}
+    {editor && <PollEditor offerings={data.offerings} polls={data.polls} busy={busy}
       save={body => save(endpoint, "POST", body, "Poll opened.")} />}
     {data ? <>
       <label className="field exam-vote-filter">Exam type

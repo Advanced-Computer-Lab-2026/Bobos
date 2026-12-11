@@ -298,11 +298,30 @@ for (const examKind of ["midterm", "final"]) test(`Exam date voting: coordinator
     await staff.getByLabel("Course offering").selectOption(offering.id);
     const editor = staff.locator("form.exam-vote-form");
     await editor.getByRole("combobox", { name: "Exam type" }).selectOption(examKind);
+    if (examKind === "final") {
+      await editor.locator('input[name="closesOn"]').fill(day(-1));
+      await editor.locator('input[name="date"]').nth(0).fill(day(3));
+      await editor.locator('input[name="date"]').nth(1).fill(day(3));
+      await editor.getByRole("button", { name: "Open voting" }).click();
+      await expect(editor.getByRole("alert")).toContainText("today or later in Cairo");
+      await expect(editor.getByRole("alert")).toContainText("a different date for each option");
+    }
     await editor.locator('input[name="closesOn"]').fill(day(1));
     await editor.locator('input[name="date"]').nth(0).fill(day(3));
     await editor.locator('input[name="date"]').nth(1).fill(day(4));
     await staff.getByRole("button", { name: "Open voting" }).click();
     await expect(staff.getByText("Poll opened.")).toBeVisible();
+    if (examKind === "final") {
+      await staff.getByRole("button", { name: "Create poll" }).click();
+      await editor.getByLabel("Course offering").selectOption(offering.id);
+      await editor.getByRole("combobox", { name: "Exam type" }).selectOption("final");
+      await editor.locator('input[name="closesOn"]').fill(day(1));
+      await editor.locator('input[name="date"]').nth(0).fill(day(3));
+      await editor.locator('input[name="date"]').nth(1).fill(day(4));
+      await editor.getByRole("button", { name: "Open voting" }).click();
+      await expect(editor.getByRole("alert")).toContainText("A poll already exists");
+      await staff.getByRole("button", { name: "Close editor" }).click();
+    }
 
     await page.goto(baseURL);
     await signIn(page, email, password);
