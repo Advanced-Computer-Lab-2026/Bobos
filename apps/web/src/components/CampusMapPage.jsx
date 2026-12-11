@@ -420,6 +420,7 @@ export default function CampusMapPage({ session }) {
       </div>
       <section className="campus-places">
           <h2>{query.trim() ? "Search results" : filter === "all" ? "Campus places" : filters.find(([id]) => id === filter)?.[1]}</h2>
+          {searching && results.length > 0 && <p role="status">{results.length} {results.length === 1 ? "place" : "places"} shown</p>}
           {results.length ? <ul aria-label="Destinations">
             {results.map((place) => <li key={place.id}>
               <button type="button" className="campus-place" aria-pressed={selected?.id === place.id} onClick={() => choose(place, true)}>
