@@ -45,6 +45,10 @@
   border: 1px solid var(--line);
   border-radius: 7px;
 }
+.campus-search form:has(input:focus) {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+}
 .campus-search form svg { flex-shrink: 0; color: var(--muted); }
 .campus-search input {
   width: 100%;
@@ -55,6 +59,10 @@
   background: transparent;
   color: var(--ink);
   font-size: 14px;
+}
+.campus-search input:focus { outline: none; }
+@media (forced-colors: active) {
+  .campus-search form:has(input:focus) { outline-color: Highlight; }
 }
 .campus-filters, .campus-mode { display: flex; gap: 2px; }
 .campus-filters button, .campus-mode button, .campus-map-square, .campus-map-tools button {
