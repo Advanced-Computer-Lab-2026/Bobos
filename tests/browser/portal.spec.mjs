@@ -1575,6 +1575,9 @@ test("Campus map opens directly, routes a scheduled tutorial and opens the exact
   await page.setViewportSize({ width: 390, height: 844 });
   const search = page.getByRole("searchbox", { name: "Find a room, place or TA" });
   await search.fill("Abdullah Khodary");
+  await expect(search).toHaveCSS("outline-style", "none");
+  await expect(page.getByRole("search")).toHaveCSS("outline-width", "2px");
+  await expect(page.locator('body > [data-service-ink="focus"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Abdullah Khodary.*B1\.322/i })).toBeInViewport();
   await search.fill("Library");
   await expect(page.getByRole("button", { name: /Library.*C1.*Basement/ })).toBeInViewport();
@@ -1584,6 +1587,9 @@ test("Campus map opens directly, routes a scheduled tutorial and opens the exact
   await expect(expandedMap).toBeVisible();
   await expect(expandedMap.getByRole("button", { name: "Back to directory" })).toBeFocused();
   expect((await drawing.boundingBox()).height).toBeGreaterThan(640);
+  await page.keyboard.press("Tab");
+  await expect(expandedMap.getByRole("searchbox")).toBeFocused();
+  await expect(expandedMap.getByRole("search")).toHaveCSS("outline-width", "2px");
   await expandedMap.getByRole("searchbox").fill("Library");
   await expandedMap.getByRole("button", { name: /Library.*C1.*Basement/ }).click();
   await expect(drawing.locator(".campus-marker")).toBeVisible();
