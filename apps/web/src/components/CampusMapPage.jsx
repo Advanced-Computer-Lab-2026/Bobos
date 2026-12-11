@@ -500,6 +500,7 @@ export default function CampusMapPage({ session }) {
           <div className="campus-route-actions">
             <button className="campus-action" type="button" onClick={locate} disabled={locating}><Icon name="locate" />{locating ? "Locating…" : "Use my location"}</button>
             <button className="campus-action" type="button" onClick={() => {
+              setLocationMessage("");
               setPicking(true);
               mapRef.current.scrollIntoView({ block: "nearest" });
             }} aria-pressed={picking}><Icon name="directions" /> Pick on map</button>
