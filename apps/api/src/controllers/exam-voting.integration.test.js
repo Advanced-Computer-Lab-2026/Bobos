@@ -7,7 +7,7 @@ import { AcademicTerm, Course, CourseOffering, StudentProfile, StudentSchedule, 
 import { ExamDateBallot, ExamDatePoll } from "../models/exam-voting.js";
 import { generateToken } from "../middleware/auth.middleware.js";
 
-const voterCount = 32;
+const voterCount = process.env.EXAM_VOTING_STRESS === "1" ? 256 : 32;
 const cairoDate = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: "Africa/Cairo" });
 const day = offset => cairoDate.format(new Date(Date.now() + offset * 86_400_000));
 const dates = [day(3), day(4), day(5)];
@@ -125,10 +125,15 @@ test("parallel votes count once per student and a tied winner can be published o
   const final = await ExamDatePoll.findOne({ kind: "final" });
   const votePath = `/${final.id}/vote`;
   const resolvePath = `/${final.id}/resolve`;
-  const choices = await Promise.all([
-    ...voters.slice(0, voterCount - 1).map((user, i) => request(user, votePath, "PUT", { date: dates[i % 2] })),
-    ...Array.from({ length: 20 }, () => request(voters[0], votePath, "PUT", { date: dates[0] })),
-  ]);
+  const tasks = [
+    ...voters.slice(0, voterCount - 1).map((user, i) => () => request(user, votePath, "PUT", { date: dates[i % 2] })),
+    ...Array.from({ length: 20 }, () => () => request(voters[0], votePath, "PUT", { date: dates[0] })),
+  ];
+  const choices = [];
+  // Exercise 256 voters in overlapping waves without exhausting local sockets.
+  for (let start = 0; start < tasks.length; start += 32) {
+    choices.push(...await Promise.all(tasks.slice(start, start + 32).map(run => run())));
+  }
   assert.ok(choices.every(result => result.status === 200), JSON.stringify(choices.filter(result => result.status !== 200)));
   const competing = await Promise.all(dates.slice(0, 2).map(date =>
     request(voters[voterCount - 1], votePath, "PUT", { date })));

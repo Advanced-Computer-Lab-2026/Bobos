@@ -1,7 +1,7 @@
 .space-booking {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   max-inline-size: 76rem;
 }
 
@@ -16,7 +16,7 @@
 .space-booking-header > div { min-width: 0; }
 .space-booking-header h1 { margin: 0; }
 .space-booking-header .eyebrow { margin: 0 0 5px; }
-.space-booking-lede { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.space-booking-lede { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
 .space-booking-freshness {
   display: flex;
   align-items: baseline;
@@ -52,9 +52,9 @@
   line-height: 1.2;
 }
 .space-day:hover { color: var(--ink); }
-.space-day[data-selected] { color: var(--ink); border-block-end-color: var(--accent); }
-.space-day-name { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
-.space-day-number { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.space-day[data-selected] { color: var(--ink); border-block-end-color: var(--accent); background: var(--raised); border-radius: 6px 6px 0 0; }
+.space-day-name { font-size: 12px; }
+.space-day-number { font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .space-day-month { font-size: 10px; }
 .space-day-closed { font-size: 9px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 
@@ -68,7 +68,7 @@
 }
 .space-filter { display: flex; gap: 18px; }
 .space-filter-button {
-  padding: 2px 0;
+  min-height: 44px; padding: 8px 0;
   border: 0;
   border-block-end: 1px solid transparent;
   background: none;
@@ -97,9 +97,9 @@
   border-radius: 2px;
   background: var(--paper);
 }
-.space-legend [data-state="yours"]::before { border-color: transparent; background: var(--success-bg); }
-.space-legend [data-state="taken"]::before { border-color: transparent; background: var(--raised); }
-.space-legend [data-state="class"]::before { border-color: transparent; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.space-legend [data-state="free"]::before, .space-legend [data-state="yours"]::before { border-color: transparent; background: var(--success-bg); }
+.space-legend [data-state="taken"]::before, .space-legend [data-state="class"]::before { border-color: transparent; background: var(--danger-bg); }
+
 
 /* One register of spaces, separated by rules rather than a card per space. */
 .space-register {
@@ -108,8 +108,10 @@
 }
 .space-card {
   display: grid;
-  gap: 6px;
-  padding: 15px 0 16px;
+  grid-template-columns: minmax(12rem, .7fr) minmax(0, 2fr);
+  column-gap: 28px;
+  row-gap: 10px;
+  padding: 24px 0;
   border-block-end: 1px solid var(--line);
   min-width: 0;
 }
@@ -118,85 +120,44 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  grid-column: 1 / -1;
 }
-.space-card-heading h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+.space-card-heading h2 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .space-card-free {
-  color: var(--muted);
+  color: var(--success-ink);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .space-card-free[data-empty] { color: var(--danger-ink); }
-.space-card-meta { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.space-card-meta { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.space-card-meta p { margin: 0 0 6px; }
+.space-card-meta p:first-child { color: var(--ink); }
 .space-card-closed { margin: 0; color: var(--muted); font-size: 12px; }
 
-/* Hours read as a timetable row: time only, state by tone, no second line. */
-.space-slots {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 4px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.space-slot {
-  display: inline-flex;
-  align-items: center;
-  min-height: 27px;
-  padding: 4px 9px;
-  border: 1px solid color-mix(in srgb, var(--control) 45%, var(--line));
-  border-radius: 5px;
-  background: var(--paper);
-  color: var(--ink);
-  cursor: pointer;
-  line-height: 1;
-}
-/* The visible label is the starting hour; the full range stays in the DOM. */
-.space-slot-time {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.space-slot-start { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.space-slot-state {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.space-slot:hover:not(:disabled):not([data-selected]) { border-color: var(--control); background: var(--raised); }
-.space-slot[data-state="yours"] {
-  border-color: transparent;
-  background: var(--success-bg);
-  color: var(--success-ink);
-  cursor: default;
-}
-.space-slot[data-state="taken"],
-.space-slot[data-state="class"] {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-  cursor: not-allowed;
-}
-.space-slot[data-state="taken"] .space-slot-start,
-.space-slot[data-state="class"] .space-slot-start { font-weight: 500; }
-.space-slot[data-state="passed"] {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-  text-decoration: line-through;
-  cursor: not-allowed;
-}
-.space-slot[data-selected] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--inverse);
-}
+/* Full time ranges and written states keep the booking timetable unambiguous. */
+.space-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0; padding: 0; list-style: none; }
+.space-slot { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; width: 100%; min-height: 58px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); text-align: start; cursor: pointer; transition: background-color 120ms, border-color 120ms; }
+.space-slot-time { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.space-slot-state { font-size: 11px; color: var(--muted); }
+.space-slot:hover:not(:disabled):not([data-selected]) { background: var(--raised); border-color: var(--control); }
+.space-slot:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.space-slot:active:not(:disabled) { transform: translateY(1px); }
+.space-slot[data-state="free"]:not([data-selected]), .space-slot[data-state="yours"] { background: var(--success-bg); color: var(--success-ink); border-color: transparent; }
+.space-slot[data-state="free"] .space-slot-state, .space-slot[data-state="yours"] .space-slot-state { color: inherit; }
+.space-slot[data-state="taken"], .space-slot[data-state="class"] { background: var(--danger-bg); border-color: transparent; color: var(--danger-ink); cursor: not-allowed; }
+.space-slot[data-state="taken"] .space-slot-state, .space-slot[data-state="class"] .space-slot-state { color: inherit; }
+.space-slot[data-state="passed"] { background: var(--raised); border-color: transparent; color: var(--muted); cursor: not-allowed; }
+.space-slot[data-state="passed"] .space-slot-time { text-decoration: line-through; }
+.space-slot[data-selected] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.space-slot[data-selected] .space-slot-state { color: inherit; }
+.space-row-action { grid-column: 1 / -1; }
+.space-search { display: grid; gap: 6px; font-size: 12px; font-weight: 600; min-width: min(100%, 15rem); }
+.space-search input { min-height: 44px; border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 400; }
+.space-register-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.space-register-heading h2 { font-size: 20px; margin: 0; font-weight: 600; }
+.space-register-heading p, .space-register-heading > span { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.space-no-results { padding: 24px 0; }
 
 /* The reserve action appears inside the row you picked, not in a floating bar. */
 .space-row-action {
@@ -285,7 +246,11 @@
   .space-booking-freshness { white-space: normal; }
   .space-day-rail { gap: 0; }
   .space-day { min-inline-size: 3.5rem; padding-inline: 5px; }
-  .space-toolbar { gap: 10px; }
+  .space-toolbar { gap: 16px; }
+  .space-search { width: 100%; }
+  .space-card { grid-template-columns: minmax(0, 1fr); }
+  .space-register-heading { flex-wrap: wrap; }
+  .space-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .space-filter { gap: 14px; }
   .space-reservation { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 12px; }
   .space-reservation-reference { grid-column: 1; }

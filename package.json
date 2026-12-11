@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm run dev --workspace @bobos/api\" \"npm run dev --workspace @bobos/web\"",
+    "demo:campus": "npm run build && node scripts/demo-campus.mjs",
     "demo:smart-swaps": "npm run build && node scripts/demo-smart-swaps.mjs",
     "test:smart-swaps": "node --test apps/api/src/services/smart-swap-planner.test.js apps/api/src/controllers/smart-swaps.integration.test.js",
     "build": "npm run build --workspace @bobos/web",

@@ -16,7 +16,6 @@ const shortDay = (value) => shortDayFormat.format(asDate(value));
 const checkedAt = (value) => (value ? clockFormat.format(new Date(value)) : "");
 const kindNames = { room: "Room", court: "Court" };
 const slotStates = { free: "Free", yours: "Yours", taken: "Booked", passed: "Passed", class: "Teaching" };
-const startTime = (label) => String(label || "").split("–")[0];
 
 function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date, focused }) {
   const total = space.slots.length;
@@ -25,8 +24,6 @@ function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date, f
     space.building,
     space.floor,
     space.capacity ? `seats ${space.capacity}` : "",
-    space.hours,
-    space.features.join(", "),
   ].filter(Boolean).join(" · ");
   return <article className="space-card" data-kind={space.kind} data-space-id={space.id} data-campus-space={space.slug}>
     <div className="space-card-heading">
@@ -35,7 +32,7 @@ function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date, f
         {space.isClosed ? "Closed" : space.freeCount === 0 ? "Fully booked" : `${space.freeCount} of ${total} free`}
       </span>
     </div>
-    <p className="space-card-meta">{facts}</p>
+    <div className="space-card-meta"><p>{facts}</p><p>{space.features.join(" · ")}</p><span>Open {space.hours} · {space.slotMinutes} minute reservations</span></div>
     {space.isClosed ? <p className="space-card-closed">{space.closedNote}</p> : <ul className="space-slots" aria-label={focused ? "Hourly time slots" : `${space.name} hours`}>
       {space.slots.map((slot) => {
         const isSelected = selected?.spaceId === String(space.id) && selected?.startMinute === slot.startMinute;
@@ -46,8 +43,7 @@ function SpaceRow({ space, selected, onSelect, onClear, onReserve, busy, date, f
             aria-label={`${space.name}, ${slot.label}, ${slotStates[slot.state]}`}
             disabled={busy || unavailable} onClick={() => onSelect(space, slot)}>
             <span className="space-slot-time">{slot.label}</span>
-            <span className="space-slot-start" aria-hidden="true">{startTime(slot.label)}</span>
-            <span className="space-slot-state">{slotStates[slot.state]}</span>
+            <span className="space-slot-state">{isSelected ? "Selected" : slotStates[slot.state]}</span>
           </button>
         </li>;
       })}
@@ -94,6 +90,7 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
   const [data, setData] = useState(null);
   const [reservations, setReservations] = useState(null);
   const [kind, setKind] = useState("all");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -200,7 +197,8 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
   const allSpaces = data?.spaces ?? [];
   const focus = initialSpace && allSpaces.find((space) => initialSpace === space.slug || initialSpace === String(space.id));
   const currentGrid = data?.date === date;
-  const matches = (currentGrid ? allSpaces : []).filter((space) => kind === "all" || space.kind === kind);
+  const matches = (currentGrid ? allSpaces : []).filter((space) => (kind === "all" || space.kind === kind)
+    && [space.name, space.building, space.floor, ...space.features].join(" ").toLowerCase().includes(search.trim().toLowerCase()));
   const spaces = matches.includes(focus) ? [focus, ...matches.filter((space) => space !== focus)] : matches;
   const upcoming = reservations?.upcoming ?? [];
   const past = reservations?.past ?? [];
@@ -208,9 +206,8 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
   return <section className="space-booking" data-ada-space={focus?.slug || focus?.id || initialSpace || undefined} data-ada-date={date || undefined}>
     <header className="space-booking-header">
       <div>
-        <p className="eyebrow">Campus spaces</p>
         <h1>Space reservations</h1>
-        <p className="space-booking-lede">Choose a room or court and reserve a free hour.</p>
+        <p className="space-booking-lede">A place to study, teach or play. Find a space and choose a free hour.</p>
       </div>
       <p className="space-booking-freshness">
         <span>{data ? `Checked ${checkedAt(data.checkedAt)} · Cairo` : "Checking availability…"}</span>
@@ -239,6 +236,7 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
     </div>}
 
     <div className="space-toolbar">
+      <label className="space-search">Find a space<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Name, building or facility" /></label>
       <div className="space-filter" role="group" aria-label="Filter spaces">
         {[["all", "All spaces"], ["room", "Rooms"], ["court", "Courts"]].map(([value, label]) =>
           <button type="button" key={value} className="space-filter-button" data-selected={kind === value || undefined}
@@ -252,10 +250,12 @@ export default function BookingPage({ token, initialSpace, initialDate }) {
       </p>
     </div>
 
+    {currentGrid && <div className="space-register-heading"><div><h2>{longDay(date)}</h2><p>All times in Cairo · {spaces.length} {spaces.length === 1 ? "space" : "spaces"}</p></div><span>Select a free hour below</span></div>}
+
     {!selected && <p className="space-booking-hint">Pick a free hour to reserve it. Booked, teaching and passed hours are unavailable.</p>}
 
     {loading && !currentGrid && <p role="status">Loading spaces…</p>}
-    {currentGrid && spaces.length === 0 && <p className="panel">No spaces match that filter.</p>}
+    {currentGrid && spaces.length === 0 && <div className="space-no-results"><p>No spaces match your search.</p><button type="button" className="outline-button" onClick={() => { setSearch(""); setKind("all"); }}>Clear filters</button></div>}
     <div className="space-register">
       {spaces.map((space) => <SpaceRow key={space.id} space={space} selected={selected} onSelect={chooseSlot}
         onClear={() => setSelected(null)} onReserve={reserve} busy={busy || loading} date={date} focused={space === focus} />)}
