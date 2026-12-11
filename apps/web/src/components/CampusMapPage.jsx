@@ -10,7 +10,7 @@ const { boundary, features, ground, paths, trees } = campusGeometry;
 const center = [400, 378];
 const perspective = .68;
 const filters = [
-  ["all", "All"], ["room", "Rooms"], ["office", "Offices"], ["court", "Courts"], ["gate", "Gates"],
+  ["all", "All"], ["room", "Halls"], ["office", "Offices"], ["court", "Courts"], ["gate", "Gates"],
 ];
 const quickPlaces = ["B", "C", "D", "library", "court-1006852334", "gate-1"].map(resolveCampusPlace);
 const campusGates = campusPlaces.filter((place) => place.kind === "gate" && !place.closed)
@@ -406,9 +406,13 @@ export default function CampusMapPage({ session }) {
       <div className="campus-search">
         <form role="search" onSubmit={(event) => { event.preventDefault(); if (results[0]) choose(results[0], true); }}>
           <Icon name="search" />
-          <input type="search" value={query}
+          <input type="search" name="destinationSearch" value={query} data-no-control-ink=""
             onFocus={() => { if (expanded) setShowExpandedResults(true); }}
             onChange={(event) => { setQuery(event.target.value); if (expanded) setShowExpandedResults(true); }} aria-label="Find a room, place or TA" placeholder="Find a room, place or TA" />
+          {query && <button type="button" className="campus-search-clear" onClick={(event) => {
+            setQuery("");
+            event.currentTarget.form.elements.namedItem("destinationSearch")?.focus();
+          }}>Clear search</button>}
         </form>
         <div className="campus-filters" aria-label="Filter destinations">
           {filters.map(([id, label]) => <button type="button" key={id} aria-pressed={filter === id} onClick={() => { setFilter(id); if (expanded) setShowExpandedResults(true); }}>{label}</button>)}
@@ -416,6 +420,7 @@ export default function CampusMapPage({ session }) {
       </div>
       <section className="campus-places">
           <h2>{query.trim() ? "Search results" : filter === "all" ? "Campus places" : filters.find(([id]) => id === filter)?.[1]}</h2>
+          {searching && results.length > 0 && <p role="status">{results.length} {results.length === 1 ? "place" : "places"} shown</p>}
           {results.length ? <ul aria-label="Destinations">
             {results.map((place) => <li key={place.id}>
               <button type="button" className="campus-place" aria-pressed={selected?.id === place.id} onClick={() => choose(place, true)}>
@@ -462,7 +467,7 @@ export default function CampusMapPage({ session }) {
                 : tutorial ? <p><strong>{tutorial.courseCode}</strong> · {tutorial.room}<br />{tutorial.day} at {tutorial.startTime} Cairo time</p>
                   : <p>No scheduled tutorial in the next seven days.</p>}
             {tutorial && !tutorialPlace && <p>This room is outside the mapped directory.</p>}
-            {tutorialPlace && <button type="button" className="campus-link" onClick={() => { choose(tutorialPlace, true); setRouteOpen(true); }}>Directions to tutorial <Icon name="right" /></button>}
+            {tutorialPlace && <button type="button" className="campus-action campus-action-primary" onClick={() => { choose(tutorialPlace, true); setRouteOpen(true); requestAnimationFrame(() => directoryRef.current?.querySelector(".campus-route-panel select")?.focus()); }}><Icon name="directions" /> Directions to tutorial</button>}
           </div>
         </section>}
         {selected && <section className="campus-destination">
@@ -486,25 +491,26 @@ export default function CampusMapPage({ session }) {
           {selected.source && <a className="campus-source" href={selected.source} target="_blank" rel="noreferrer">Location source ↗</a>}
         </section>}
         {routeOpen && <section className="campus-route-panel">
-          <div className="campus-detail-title"><h2>Walking directions</h2><button type="button" className="campus-close" title="Close directions" aria-label="Close directions" onClick={() => { setRouteOpen(false); setPicking(false); }}><Icon name="close" /></button></div>
+          <div className="campus-detail-title"><div><h2>Walking directions</h2><p>To {selected?.name}</p></div><button type="button" className="campus-close" title="Close directions" aria-label="Close directions" onClick={() => { setRouteOpen(false); setPicking(false); }}><Icon name="close" /></button></div>
           <label>Start from<select value={start} onChange={(event) => { setStart(event.target.value); setLocationMessage(""); }}>
             <option value="">Choose a starting point</option>
             {location && <option value="position">{location.label}</option>}
             {campusGates.map((place) => <option key={place.id} value={place.id}>{place.name}</option>)}
           </select></label>
           <div className="campus-route-actions">
-            <button className="campus-link" type="button" onClick={locate} disabled={locating}>{locating ? "Locating…" : "Use my location"}</button>
-            <button className="campus-link" type="button" onClick={() => {
+            <button className="campus-action" type="button" onClick={locate} disabled={locating}><Icon name="locate" />{locating ? "Locating…" : "Use my location"}</button>
+            <button className="campus-action" type="button" onClick={() => {
+              setLocationMessage("");
               setPicking(true);
               mapRef.current.scrollIntoView({ block: "nearest" });
-            }}>Pick on map</button>
+            }} aria-pressed={picking}><Icon name="directions" /> Pick on map</button>
           </div>
           {locationMessage && <p role="status">{locationMessage}</p>}
           {route ? <div className="campus-route-result" role="status">
             <strong>{route.meters ? `About ${route.minutes} min · ${route.meters} m` : "You’re at the mapped arrival point"}</strong>
             <p>{route.approximate ? "The route ends on the nearest mapped path." : selected.precision === "building" ? "Follow the route to a mapped building entrance." : "Follow the highlighted paths."}
               {route.usesSteps && " Includes stairs."}{route.usesIndoor && " Includes mapped ground-floor corridors."}</p>
-            <button type="button" className="campus-link" onClick={() => { zoomToRoute(); mapRef.current.scrollIntoView({ block: "nearest" }); }}>Show full route</button>
+            <button type="button" className="campus-action campus-action-primary" onClick={() => { zoomToRoute(); mapRef.current.scrollIntoView({ block: "nearest" }); }}><Icon name="expand" /> Show full route</button>
           </div> : selected && origin && <p role="status">No connected walking path was found. Try a nearby entrance or starting point.</p>}
         </section>}
       </aside>

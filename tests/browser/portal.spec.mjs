@@ -265,7 +265,7 @@ test("Ada renders structured replies from streamed deltas and saved conversation
   await assertReply();
 });
 
-test("Exam date voting lets a coordinator open and publish a poll and a student vote", async ({ page, browser }) => {
+for (const examKind of ["midterm", "final"]) test(`Exam date voting: coordinator opens and publishes ${examKind}; student sees and votes`, async ({ page, browser }) => {
   const cairo = new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone: "Africa/Cairo" });
   const day = offset => cairo.format(new Date(Date.now() + offset * 86_400_000));
   const term = await AcademicTerm.create({
@@ -297,7 +297,7 @@ test("Exam date voting lets a coordinator open and publish a poll and a student 
     await staff.getByRole("button", { name: "Create poll" }).click();
     await staff.getByLabel("Course offering").selectOption(offering.id);
     const editor = staff.locator("form.exam-vote-form");
-    await editor.getByRole("combobox", { name: "Exam type" }).selectOption("final");
+    await editor.getByRole("combobox", { name: "Exam type" }).selectOption(examKind);
     await editor.locator('input[name="closesOn"]').fill(day(1));
     await editor.locator('input[name="date"]').nth(0).fill(day(3));
     await editor.locator('input[name="date"]').nth(1).fill(day(4));
@@ -308,6 +308,8 @@ test("Exam date voting lets a coordinator open and publish a poll and a student 
     await signIn(page, email, password);
     await page.getByRole("link", { name: "Exam date voting" }).click();
     await expect(page.getByRole("heading", { name: "Exam date voting" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create poll" })).toHaveCount(0);
+    await expect(page.locator(".exam-vote-card")).toContainText(examKind === "midterm" ? "Midterm" : "Final");
     const proposedDates = page.getByRole("table", { name: "Proposed dates for VOTE101" });
     await expect(proposedDates.getByRole("row")).toHaveCount(3);
     await expect(proposedDates.getByRole("columnheader", { name: "Votes" })).toHaveCount(0);
@@ -317,7 +319,7 @@ test("Exam date voting lets a coordinator open and publish a poll and a student 
     await page.reload();
     await expect(page.getByRole("status").filter({ hasText: "Vote recorded" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Submit vote" })).toHaveCount(0);
-    await page.getByLabel("Exam type").selectOption("midterm");
+    await page.getByLabel("Exam type").selectOption(examKind === "midterm" ? "final" : "midterm");
     await expect(page.getByText("No polls to show for this exam type.")).toBeVisible();
 
     await ExamDatePoll.updateOne({ offering: offering._id }, { $set: { closesOn: day(-1) } });
@@ -1650,10 +1652,37 @@ test("Campus map opens directly, routes a scheduled tutorial and opens the exact
   await expect(drawing).not.toHaveAttribute("viewBox", previousView);
 
   await page.getByRole("button", { name: "Directions to tutorial" }).click();
+  await expect(page.getByLabel("Start from")).toBeFocused();
+  await expect(page.locator(".campus-route-panel")).toContainText("To B1.21");
   await expect(page.locator(".campus-destination")).toContainText("Floor unverified");
   await page.getByLabel("Start from").selectOption("gate-1");
   await expect(drawing.locator(".campus-route")).toBeVisible();
   await expect(page.locator(".campus-route-result")).toContainText("mapped building entrance");
+  await page.getByRole("button", { name: "Show full route" }).click();
+  await page.screenshot({ path: test.info().outputPath("tutorial-directions.png"), fullPage: true });
+
+  // A denied position must still leave a usable manual start, with no stale error.
+  await page.evaluate(() => {
+    const original = navigator.geolocation.getCurrentPosition;
+    navigator.geolocation.getCurrentPosition = (_success, error) => {
+      navigator.geolocation.getCurrentPosition = original;
+      error({ code: 1 });
+    };
+  });
+  await page.locator(".campus-route-panel").getByRole("button", { name: "Use my location" }).click();
+  await expect(page.getByText(/Location access was denied/)).toBeVisible();
+  await page.getByRole("button", { name: "Pick on map" }).click();
+  await expect(page.getByText(/Location access was denied/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pick on map" })).toHaveAttribute("aria-pressed", "true");
+  const routeStart = await drawing.locator(".campus-route").evaluate(path => {
+    const point = path.getPointAtLength(0);
+    const screen = new DOMPoint(point.x, point.y).matrixTransform(path.getScreenCTM());
+    return { x: screen.x, y: screen.y };
+  });
+  await page.mouse.click(routeStart.x, routeStart.y);
+  await expect(page.getByLabel("Start from")).toHaveValue("position");
+  await expect(page.getByLabel("Start from")).toContainText("Dropped pin");
+  await expect(drawing.locator(".campus-route")).toBeVisible();
 
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 29.98438, longitude: 31.43988, accuracy: 8 });
@@ -1665,7 +1694,17 @@ test("Campus map opens directly, routes a scheduled tutorial and opens the exact
   await page.setViewportSize({ width: 390, height: 844 });
   const search = page.getByRole("searchbox", { name: "Find a room, place or TA" });
   await search.fill("Abdullah Khodary");
+  await expect(search).toHaveCSS("outline-style", "none");
+  await expect(page.getByRole("search")).toHaveCSS("outline-width", "2px");
+  await expect(page.locator('body > [data-service-ink="focus"]')).toHaveCount(0);
+  await expect(page.getByText("1 place shown", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Abdullah Khodary.*B1\.322/i })).toBeInViewport();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
+  await page.getByRole("button", { name: "Halls", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Halls", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "All", exact: true }).click();
   await search.fill("Library");
   await expect(page.getByRole("button", { name: /Library.*C1.*Basement/ })).toBeInViewport();
   const expand = page.getByRole("button", { name: "Expand campus map" });
@@ -1674,6 +1713,9 @@ test("Campus map opens directly, routes a scheduled tutorial and opens the exact
   await expect(expandedMap).toBeVisible();
   await expect(expandedMap.getByRole("button", { name: "Back to directory" })).toBeFocused();
   expect((await drawing.boundingBox()).height).toBeGreaterThan(640);
+  await page.keyboard.press("Tab");
+  await expect(expandedMap.getByRole("searchbox")).toBeFocused();
+  await expect(expandedMap.getByRole("search")).toHaveCSS("outline-width", "2px");
   await expandedMap.getByRole("searchbox").fill("Library");
   await expandedMap.getByRole("button", { name: /Library.*C1.*Basement/ }).click();
   await expect(drawing.locator(".campus-marker")).toBeVisible();
