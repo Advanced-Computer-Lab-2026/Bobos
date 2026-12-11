@@ -206,6 +206,34 @@ Install **Git, Node.js 22.12 or later with npm, MongoDB Community 8.x, and Mongo
 
    Open [Portal](http://localhost:5173/) and confirm [API health](http://localhost:3000/api/health) reports `"database":"connected"`. Sign in with the university email and password for the role you need.
 
+### Start Ada locally
+
+Ada calls a tool-capable model through an OpenAI-compatible Chat Completions endpoint. Start the MongoDB replica set from the installation steps and reuse its data directory. Initialize and seed it only on the first setup.
+
+For a local model, start an installed `llama-server` with a tool-capable GGUF file and the model’s chat template. For example:
+
+```sh
+llama-server --model /path/to/model.gguf --alias bobos-ada --host 127.0.0.1 --port 18182 --jinja --ctx-size 8192
+```
+
+Set `ADA_BASE_URL=http://127.0.0.1:18182/v1` and `ADA_MODEL=bobos-ada` in the ignored `.env`. For a hosted provider, use its HTTPS API base, a tool-capable model ID, and `ADA_API_KEY` with a provider credential. The API sends the conversation and relevant Portal records to the configured provider. Keep credentials server-side and use a provider approved for the deployment's data.
+
+With the local command above, `curl -fsS http://127.0.0.1:18182/v1/models` should list `bobos-ada` after the model loads. Run `npm run dev`, sign in, and open **Ask Ada** from the floating index-card button. Sending a question opens the conversation above the current Portal page. You can also open it directly at `/ada`. The Portal streams reply text, tool receipts and turn status as `application/x-ndjson`. Reads use the signed-in user's Portal permissions. Actions show a preview and expire after ten minutes. With **Allow private changes**, Ada can mark the user's own notifications read on request. Booking confirmations and other changes still need approval. Eligible reservations can be undone from Activity. The conversation and action history remain accessible when the model is unconfigured.
+
+| Role | Actions Ada can prepare |
+| --- | --- |
+| All signed-in roles | Mark an owned notification read, reserve an eligible campus space, or cancel an owned reservation. |
+| Normal student | Send, withdraw, or accept an eligible whole-schedule swap. Sync a connected Google Calendar. |
+| Advising student | Send or withdraw a slot change request. Sync a connected Google Calendar. |
+| Advisor | Decide an assigned student's slot change or request extra credit hours. |
+| Coordinator | Decide slot changes, request or decide extra credit hours, and decide mandatory course removals. |
+| Administrator | Create catalogue courses and decide mandatory course removals. |
+| Teaching assistant | Reserve teaching rooms around published classes as well as public campus spaces. |
+
+Ada can read the campus map, availability, academic terms, courses, profile, and notifications in any signed-in role. Other records follow the Portal role, including class schedules, swaps, advising assignments, published offerings, preferences, academic history, graduation status, and request inboxes. Tool results can carry into follow-up messages so Ada can refer to a slot or request it just found.
+
+Run the controlled provider integration checks with `node --test apps/api/src/routes/ada.integration.test.js`. The tests use an isolated database and exercise the actual Portal routes without requiring a model download.
+
 ### Deployment configuration
 
 | Integration | Configuration |
@@ -304,3 +332,9 @@ Bobos has no project-wide license on file. The third-party components below reta
 | Playwright | [Apache License 2.0](https://github.com/microsoft/playwright/blob/main/LICENSE) |
 | MongoDB Community Server | [Server Side Public License v1.0](https://www.mongodb.com/legal/licensing/server-side-public-license) |
 | Stripe Checkout | Bobos integrates with the hosted Stripe service through HTTPS. [Stripe service terms](https://stripe.com/legal/ssa) apply to the service. |
+
+### Campus reservations
+
+Signed-in users can book sports courts and a study room. Teaching assistants can also reserve tutorial rooms and lecture halls drawn from published course offerings. The student activities guide lists the B Building study rooms on the third floor. The sports court IDs follow the campus map. Availability represents Portal bookings and the Portal teaching timetable. The service currently offers one-hour slots from 09:00 to 18:00 Cairo time, through 14 days ahead. These are Portal booking settings and should be verified with the university before operational use. [GUC Student Activities Office guide](https://www.scribd.com/document/917031696/Newcomer-Guidance)
+
+Local evaluation seeding creates the teaching assistant account `evaluation.ta@guc.edu.eg` with the same evaluation password as the other demo users. Teaching-room booking and published timetable edits use the application's MongoDB replica set to keep availability consistent.

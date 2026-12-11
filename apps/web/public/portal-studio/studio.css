@@ -1623,3 +1623,75 @@ html[data-theme=dark] .illustrated-greeting .night-sky{color:#c9cde6}
   .dashboard-edition[data-edition=teaching] .queue-entry .queue-icon { grid-row: span 2; align-self: center; }
   .dashboard-edition[data-edition=teaching] .queue-entry :is(.queue-copy, .queue-link) { grid-column: 2; }
 }
+
+
+#ada-launcher, #ada-selection {
+  position: fixed;
+  z-index: 42;
+  display: grid;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 18px #0003;
+}
+#ada-launcher[hidden], #ada-selection[hidden] { display: none; }
+#ada-launcher {
+  inset: auto calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) auto;
+  width: 62px;
+  height: 62px;
+  padding: 0 14px;
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr) 31px;
+  text-align: left;
+  touch-action: none;
+  background: var(--sage);
+  color: var(--sage-ink);
+}
+#ada-launcher span { white-space: nowrap; opacity: 0; font: 700 16px Styrene, system-ui, sans-serif; }
+#ada-launcher > svg { width: 31px; height: 31px; color: var(--sage-ink); justify-self: end; }
+.ada-mark-back, .ada-mark-middle { transform-origin: 14px 25px; transition: transform 270ms cubic-bezier(.23,1,.32,1); }
+.ada-mark-back { transform: var(--ada-mark-back-transform, none); }
+.ada-mark-middle { transform: var(--ada-mark-middle-transform, none); }
+#ada-launcher:is(:hover, :focus-visible) {
+  --ada-mark-back-transform: translate(2px, -1px) rotate(14deg);
+  --ada-mark-middle-transform: translate(1px, -1px) rotate(6deg);
+}
+#ada-launcher:not([hidden]) { animation: ada-launcher-enter 190ms cubic-bezier(.23,1,.32,1) both; }
+@keyframes ada-launcher-enter {
+  from { opacity: 0; scale: .78; }
+  to { opacity: 1; scale: 1; }
+}
+#ada-selection {
+  height: 36px;
+  padding: 0 14px;
+  transform: translateX(-50%);
+  font-size: 13px;
+}
+.portal-studio .content[data-screen="space-reservations"] { padding-bottom: max(92px, 6vw); }
+@media (min-width: 641px) and (hover: hover) {
+  #ada-launcher { transition: width 200ms cubic-bezier(.23,1,.32,1); }
+  #ada-launcher span { translate: 8px; transition: opacity 120ms ease, translate 220ms cubic-bezier(.23,1,.32,1); }
+  #ada-launcher:not(.ada-launcher-moved):is(:hover, :focus-visible) { width: 146px; }
+  #ada-launcher:not(.ada-launcher-moved):is(:hover, :focus-visible) span { opacity: 1; translate: 0; }
+  #ada-launcher.ada-launcher-moved {
+    inset: var(--ada-launcher-y) auto auto var(--ada-launcher-x);
+    transform: translate(-50%, -50%);
+  }
+}
+@media (max-width: 640px) {
+  #ada-launcher {
+    inset: auto calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) auto;
+    width: 52px;
+    height: 52px;
+    padding: 0 12px;
+    grid-template-columns: minmax(0, 1fr) 26px;
+  }
+  #ada-launcher > svg { width: 26px; height: 26px; }
+  [data-portal-service] #ada-launcher { bottom: calc(34px + env(safe-area-inset-bottom)); }
+  .portal-studio .content[data-screen="campus-map"] { padding-bottom: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ada-launcher, #ada-launcher:not([hidden]), #ada-launcher span, .ada-mark-back, .ada-mark-middle { animation: none; transition: none; }
+}

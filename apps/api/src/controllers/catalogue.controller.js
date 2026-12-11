@@ -3,6 +3,7 @@ import { CourseOffering, Course, AcademicTerm } from '../models/catalogue.js';
 import { ACADEMIC_SEASONS, DAYS_OF_WEEK } from '../models/shared.js';
 import { ScheduleTemplate, StudentSchedule } from '../models/academics.js';
 import { GraduationPlan, SlotChangeRequest } from '../models/requests.js';
+import { requireFreeReservationTimes, withRoomCalendar } from '../services/room-reservations.js';
 
 const overlaps = (first, second) =>
   first.day === second.day && first.startMinute < second.endMinute && first.endMinute > second.startMinute;
@@ -429,6 +430,15 @@ export const deleteCourse = async (req, res) => {
   }
 };
 
+async function saveOfferingWithRoomCheck(offering) {
+  if (!offering.isPublished) return offering.save();
+  return withRoomCalendar(async (session) => {
+    const term = await AcademicTerm.findById(offering.term).session(session);
+    await requireFreeReservationTimes(term, offering.slots, session);
+    await offering.save({ session });
+  });
+}
+
 // ─── Req 22: Create a course offering and its lecture, tutorial and lab slots ───
 export const createOffering = async (req, res) => {
   try {
@@ -492,7 +502,7 @@ export const createOffering = async (req, res) => {
       }
     }
 
-    await newOffering.save();
+    await saveOfferingWithRoomCheck(newOffering);
 
     // Return the populated offering so the client gets readable data
     const populated = await CourseOffering.findById(newOffering._id)
@@ -501,6 +511,7 @@ export const createOffering = async (req, res) => {
 
     res.status(201).json(populated);
   } catch (error) {
+    if (error.roomReservationConflict) return res.status(409).json({ message: error.message });
     // Handle Mongoose validation errors with readable messages
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((e) => e.message);
@@ -663,7 +674,7 @@ export const updateOfferingSlot = async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.params.slotId)) {
       return res.status(400).json({ message: 'Invalid offering or slot ID format.' });
     }
-    const outcome = await mongoose.connection.transaction(async (session) => {
+    const outcome = await withRoomCalendar(async (session) => {
       const offering = await CourseOffering.findById(req.params.id).session(session);
       if (!offering) {
         return { status: 404, body: { message: 'Course offering not found' } };
@@ -741,6 +752,10 @@ export const updateOfferingSlot = async (req, res) => {
       if (room !== undefined) slot.room = room;
       if (capacity !== undefined) slot.capacity = capacity;
 
+      if (offering.isPublished) {
+        const term = await AcademicTerm.findById(offering.term).session(session);
+        await requireFreeReservationTimes(term, [slot], session);
+      }
       offering.increment();
       await offering.save({ session });
       return { id: offering._id };
@@ -752,6 +767,7 @@ export const updateOfferingSlot = async (req, res) => {
 
     res.json(populated.toObject({ virtuals: true }));
   } catch (error) {
+    if (error.roomReservationConflict) return res.status(409).json({ message: error.message });
     if (error.name === 'VersionError') return res.status(409).json({ message: 'This offering changed. Reload it and try again.' });
     if (error.name === 'ValidationError') {
       const messages = Object.values(error.errors).map((e) => e.message);
@@ -803,12 +819,14 @@ export const addOfferingSlots = async (req, res) => {
       if (conflict) return res.status(409).json({ message: `Slot ${slot.componentType} group ${slot.groupNumber}: ${conflict}` });
     }
 
-    await offering.save();
+    await saveOfferingWithRoomCheck(offering);
     const populated = await CourseOffering.findById(offering._id)
       .populate('course', 'code name creditHours courseType facultyMajors')
       .populate('term', 'code academicYear season');
     res.status(201).json(populated.toObject({ virtuals: true }));
   } catch (error) {
+    if (error.roomReservationConflict) return res.status(409).json({ message: error.message });
+    if (error.name === 'VersionError') return res.status(409).json({ message: 'This offering changed. Reload it and try again.' });
     if (error.name === 'ValidationError') {
       return res.status(400).json({ message: 'Validation failed', errors: Object.values(error.errors).map((item) => item.message) });
     }
@@ -962,13 +980,20 @@ export const togglePublishOffering = async (req, res) => {
     offering.isPublished = isPublished;
     await offering.validate();
 
-    const populated = await CourseOffering.findOneAndUpdate(
-      { _id: offering._id, __v: offering.__v, isPublished: wasPublished },
-      { $set: { isPublished }, $inc: { __v: 1 } },
-      { returnDocument: 'after' },
-    )
-      .populate('course', 'code name creditHours courseType facultyMajors')
-      .populate('term', 'code academicYear season');
+    const publish = async (session = null) => {
+      if (isPublished) {
+        const term = await AcademicTerm.findById(offering.term).session(session);
+        await requireFreeReservationTimes(term, offering.slots, session);
+      }
+      return CourseOffering.findOneAndUpdate(
+        { _id: offering._id, __v: offering.__v, isPublished: wasPublished },
+        { $set: { isPublished }, $inc: { __v: 1 } },
+        { returnDocument: 'after', session },
+      )
+        .populate('course', 'code name creditHours courseType facultyMajors')
+        .populate('term', 'code academicYear season');
+    };
+    const populated = isPublished ? await withRoomCalendar(publish) : await publish();
 
     if (!populated) return res.status(409).json({ message: 'This offering changed. Reload it and try again.' });
     res.json({
@@ -976,6 +1001,7 @@ export const togglePublishOffering = async (req, res) => {
       offering: populated,
     });
   } catch (error) {
+    if (error.roomReservationConflict) return res.status(409).json({ message: error.message });
     if (error.name === 'ValidationError') return res.status(400).json({ message: error.message });
     if (error.name === 'CastError') {
       return res.status(400).json({ message: 'Invalid offering ID format' });

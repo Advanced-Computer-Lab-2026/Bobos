@@ -161,6 +161,9 @@ async function seedAccounts(currentTerm, passwordHash) {
   const coordinator = await upsertUser('evaluation.coordinator@guc.edu.eg', {
     fullName: 'Evaluation Coordinator', passwordHash, role: 'coordinator', isActive: true,
   });
+  await upsertUser("evaluation.ta@guc.edu.eg", {
+    fullName: "Evaluation Teaching Assistant", passwordHash, role: "teachingAssistant", isActive: true,
+  });
   const advisors = [];
   for (let index = 1; index <= 5; index += 1) {
     const email = `evaluation.advisor${index}@guc.edu.eg`;
